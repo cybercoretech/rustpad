@@ -1,0 +1,76 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<style-scheme id="darkmacs" name="Darkmacs" kind="dark" version="1.0">
+  <description>Color scheme for those of you who like your eyes to not hurt</description>
+
+  <color name="gray20"           value="#333333"/>
+  <color name="gray70"           value="#b3b3b3"/>
+  <color name="white"            value="#ffffff"/>
+  <color name="black"            value="#000000"/>
+  <color name="green"            value="#00b200"/>
+  <color name="aqua"             value="#00d8ff"/>
+  <color name="blue"             value="#398EE6"/>
+  <color name="lightskyblue"     value="#87CEFA"/>
+  <color name="purple"           value="#8722c9"/>
+  <color name="magenta3"         value="#cd00cd"/>
+  <color name="orange"           value="#E67321"/>
+  <color name="carbon"           value="#232323"/>
+  <color name="salmon"           value="#fa8072"/>
+  <color name="steelblue3"       value="#4f94cd"/>
+  <color name="palevioletred2"   value="#ee799f"/>
+  <color name="brown4"           value="#8b2323"/>
+  <color name="red"              value="#ff0000"/>
+
+  <style name="text"             foreground="white" background="black"/>
+  <style name="cursor"           foreground="white"/>
+  <style name="current-line"     background="gray20"/>
+  <style name="line-numbers"     foreground="gray70" background="carbon"/>
+
+  <style name="bracket-match"    background="steelblue3"/>
+  <style name="bracket-mismatch" background="purple" bold="true"/>
+  <style name="search-match"     foreground="brown4" background="palevioletred2"/>
+
+  <style name="def:comment"             foreground="purple"/>
+  <style name="def:shebang"             foreground="purple"/>
+  <style name="def:doc-comment-element" foreground="purple" bold="true"/>
+
+  <style name="def:constant"         foreground="blue"/>
+  <style name="def:string"           foreground="green" bold="true"/>
+  <style name="def:special-char"     foreground="magenta3"/>
+  <style name="def:special-constant" foreground="magenta3" bold="true"/>
+  <style name="def:boolean"          foreground="magenta3" bold="true"/>
+  <style name="def:number"           foreground="white"/>
+  <style name="def:floating-point"   foreground="white"/>
+  <style name="def:keyword"          foreground="orange" bold="true"/>
+  <style name="def:builtin"          foreground="lightskyblue"/>
+  <style name="def:variable"         foreground="magenta3"/>
+  
+  <style name="def:identifier" foreground="magenta3"/>
+
+  <style name="def:statement" foreground="lightskyblue"/>
+
+  <style name="def:type" foreground="blue"/>
+  
+  <style name="def:error"                  foreground="white" background="red" bold="true"/>
+  <style name="def:note"                   foreground="black" background="orange" bold="true"/>
+  <style name="def:net-address-in-comment" foreground="blue" italic="true" underline="true"/>
+  <style name="def:preprocessor"           foreground="purple" bold="true"/>
+    
+  <style name="c:preprocessor" use-style="def:special-char"/>
+
+  <style name="diff:ignore" foreground="gray70"/>
+
+  <style name="ruby:module-handler"      foreground="blue"/>
+  <style name="ruby:symbol"              foreground="blue"/>
+  <style name="ruby:special-variable"    foreground="orange" bold="true"/>
+  <style name="ruby:predefined-variable" foreground="magenta3"/>
+  <style name="ruby:regex"               foreground="green"/>
+
+  <style name="sh:function"  foreground="salmon"/>
+  <style name="sh:variable1" foreground="magenta3"/>
+  <style name="sh:variable2" foreground="magenta3"/>
+  <style name="sh:others"    use-style="text"/>
+  
+  <style name="xml:attribute-name" foreground="magenta3"/>
+  <style name="xml:element-name"   foreground="blue"/>
+
+</style-scheme>

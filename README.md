@@ -22,8 +22,8 @@ rustpad is a small, hackable editor: tabbed documents, syntax highlighting, colo
 - Print support with syntax highlighting and headers/footers
 
 ### 🎨 Editing
-- GtkSourceView syntax highlighting with a language picker in the status bar
-- Every installed GtkSourceView color scheme, plus automatic dark mode
+- GtkSourceView syntax highlighting with a searchable language picker in the status bar
+- 48 color schemes out of the box (30 from the gedit theme collection, 10 rustpad originals, 8 GtkSourceView built-ins), plus automatic dark mode
 - Word wrap, line numbers, current-line highlight and right margin
 - Auto-indent and “insert spaces instead of tabs”
 - Configurable tab width and font family/size
@@ -44,6 +44,17 @@ A compile-time Rust plugin registry. Built-in plugins:
 | Toolkit | GTK4 |
 | Editor widget | GtkSourceView 5 |
 | Persistence | JSON state file via Serde |
+
+## 🎨 Themes & languages
+
+rustpad bundles GtkSourceView data in `data/` and prepends it to the library's
+search paths at startup:
+
+- **48 color schemes** â€” 30 from the [gedit theme collection](https://github.com/mig/gedit-themes), 10 rustpad originals (Catppuccin Mocha, Dracula, Nord, Graphite, Colloid, Ayu Dark, Omni, DarkKnight, Blue Mood, ZeroCode Dark) and 8 GtkSourceView built-ins.
+- **183 languages** â€” 172 specs from [ThiefMD's custom GtkSourceView languages](https://github.com/ThiefMD/custom-gtksourceview-languages) plus GtkSourceView's own.
+
+Pick a language from the status bar and a scheme in Preferences. See
+[`data/README.md`](data/README.md) for provenance and licenses.
 
 ## 🚀 Build & run
 
@@ -95,6 +106,9 @@ cargo test
 rustpad/
 ├── src/
 │   └── main.rs          # Relm4 app, document model, plugins, persistence
+├── data/
+│   ├── languages/       # bundled GtkSourceView language specs
+│   └── styles/          # bundled GtkSourceView color schemes
 ├── docs/
 │   └── screenshots/     # README images
 ├── Cargo.toml
@@ -153,4 +167,6 @@ Because Rust has no stable plugin ABI, plugins are compiled into the binary rath
 ## 🙏 Credits
 
 - Inspired by **Mousepad** (Xfce) and **Xed** (Linux Mint).
+- Theme collection: [mig/gedit-themes](https://github.com/mig/gedit-themes).
+- Language specs: [ThiefMD/custom-gtksourceview-languages](https://github.com/ThiefMD/custom-gtksourceview-languages).
 - Built on the excellent [GTK4](https://www.gtk.org/), [GtkSourceView](https://gitlab.gnome.org/GNOME/gtksourceview) and [Relm4](https://relm4.org/) projects.

@@ -1,0 +1,72 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<style-scheme id="github" name="Github" kind="light" version="1.0">
+  <description>A clone of the Github theme for Gedit.</description>
+
+  <color name="background" value="#F8F8FF"/>
+  <color name="caret"      value="#000000"/>
+  <color name="foreground" value="#000000"/>
+  
+  <color name="highlight"  value="#eeeeee"/>
+  
+  <color name="comment"    value="#999988"/>
+  <color name="keyword"    value="#000000"/>
+  <color name="function"   value="#990000"/>
+  <color name="class"      value="#445588"/>
+  <color name="number"     value="#009999"/>
+  <color name="variable"   value="#008080"/>
+  <color name="constant"   value="#0F8787"/>
+  <color name="constant2"  value="#0F8787"/>
+  <color name="string"     value="#DD1144"/>
+  <color name="symbol"     value="#AA2C8C"/>
+  <color name="identifier" value="#0086b3"/>
+
+  <style name="text"           foreground="foreground" background="background"/>
+  <style name="cursor"         foreground="foreground"/>
+  <style name="current-line"   background="background"/>
+  <style name="line-numbers"   foreground="foreground" background="background"/>
+  
+  <style name="bracket-match"    background="highlight"/>
+  <style name="bracket-mismatch" background="highlight" bold="true"/>
+  <style name="search-match"     foreground="foreground" background="caret"/>
+
+  <style name="def:comment"             foreground="comment" italic="true"/>
+  <style name="def:shebang"             foreground="comment" italic="true"/>
+  <style name="def:doc-comment-element" foreground="comment" bold="true"/>
+
+  <style name="def:constant"         foreground="constant"/>
+  <style name="def:string"           foreground="string"/>
+  <style name="def:special-char"     foreground="string"/>
+  <style name="def:special-constant" foreground="constant" bold="true"/>
+  <style name="def:boolean"          foreground="constant"/>
+  <style name="def:number"           foreground="number"/>
+  <style name="def:floating-point"   foreground="number"/>
+  <style name="def:keyword"          foreground="keyword" bold="true"/>
+  <style name="def:builtin"          foreground="foreground" bold="true"/>
+  <style name="def:variable"         foreground="variable"/>
+  
+  <style name="def:identifier" foreground="identifier"/>
+
+  <style name="def:statement" foreground="constant"/>
+
+  <style name="def:type" foreground="class" bold="true"/>
+  
+  <style name="def:error"                  foreground="highlight" bold="true"/>
+  <style name="def:note"                   foreground="highlight" bold="true"/>
+  <style name="def:net-address-in-comment" foreground="variable" italic="false" underline="true"/>
+  <style name="def:preprocessor"           foreground="highlight"/>
+    
+  <style name="c:preprocessor" use-style="def:special-char"/>
+
+  <style name="diff:ignore" foreground="highlight"/>
+
+  <style name="ruby:module-handler" foreground="identifier"/>
+  <style name="ruby:symbol"         foreground="symbol"/>
+  <style name="ruby:regex"          foreground="number"/>
+  <style name="ruby:function"       foreground="function"/>
+
+  <style name="sh:others" use-style="text"/>
+  
+  <style name="xml:attribute-name" foreground="keyword"/>
+  <style name="xml:element-name"   foreground="keyword"/>
+
+</style-scheme>

@@ -1,0 +1,68 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<style-scheme id="idle" name="IDLE" kind="light" version="1.0">
+  <description>Color scheme used in the IDLE Python IDE</description>
+
+  <color name="white"           value="#ffffff"/>
+  <color name="black"           value="#000000"/>
+  <color name="black_grey"      value="#222222"/>
+  <color name="dark_grey"       value="#919191"/>
+  <color name="light_grey"      value="#dedede"/>
+  <color name="steelblue3"      value="#4f94cd"/>
+  <color name="maroon"          value="#800000"/>
+  <color name="purple"          value="#a535ae"/>
+  <color name="orange"          value="#ff5600"/>
+  <color name="green"           value="#00a33f"/>
+  <color name="red"             value="#e80023"/>
+
+  <style name="text"         foreground="black" background="white"/>
+  <style name="cursor"       foreground="black"/>
+  <style name="current-line" background="light_grey"/>
+  <style name="line-numbers" foreground="black_grey" background="white"/>
+  
+  <style name="bracket-match"    background="steelblue3"/>
+  <style name="bracket-mismatch" background="maroon" bold="true"/>
+  <style name="search-match"     foreground="white" background="steelblue3"/>
+
+  <style name="def:comment"             foreground="dark_grey"/>
+  <style name="def:shebang"             foreground="dark_grey"/>
+  <style name="def:doc-comment-element" foreground="dark_grey" bold="true"/>
+
+  <style name="def:constant"         foreground="black"/>
+  <style name="def:string"           foreground="green"/>
+  
+  <style name="def:special-char"     foreground="maroon" background="orange"/>
+  
+  <style name="def:special-constant" foreground="purple" bold="true"/>
+  <style name="def:boolean"          foreground="purple"/>
+  <style name="def:number"           foreground="black"/>
+  <style name="def:floating-point"   foreground="black"/>
+  <style name="def:keyword"          foreground="orange"/>
+  <style name="def:builtin"          foreground="orange" bold="true"/>
+  <style name="def:variable"         foreground="black"/>
+  
+  <style name="def:identifier" foreground="black"/>
+
+  <style name="def:statement" foreground="orange"/>
+
+  <style name="def:type" foreground="purple"/>
+  
+  <style name="def:error"                  foreground="white" background="maroon" bold="true"/>
+  <style name="def:note"                   foreground="red" bold="true"/>
+  <style name="def:net-address-in-comment" foreground="steelblue3" italic="false" underline="true"/>
+  
+  <style name="def:preprocessor"           foreground="maroon"/>
+    
+  <style name="c:preprocessor" use-style="def:special-char"/>
+
+  <style name="diff:ignore" foreground="dark_grey"/>
+
+  <style name="ruby:module-handler" foreground="purple"/>
+  <style name="ruby:symbol"         foreground="black"/>
+  <style name="ruby:regex"          foreground="green"/>
+
+  <style name="sh:others" use-style="text"/>
+  
+  <style name="xml:attribute-name" foreground="purple"/>
+  <style name="xml:element-name"   foreground="maroon"/>
+
+</style-scheme>

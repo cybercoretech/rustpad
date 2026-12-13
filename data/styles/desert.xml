@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<style-scheme id="desert" name="Desert" kind="dark" version="1.0">
+  <description>Dark color scheme based on GVIM Desert scheme.</description>
+
+  <style name="text"           foreground="#f3f3f3" background="#333333"/>
+  <style name="selection"      background="#CDCDA1"/>
+  <style name="current-line"   background="#506050"/>
+  <style name="line-numbers"   foreground="#353535" background="#e7e7e7"/>
+
+  <style name="bracket-match"    background="#97B26B" bold="true"/>
+  <style name="bracket-mismatch" background="#D9B798" bold="true"/>
+
+  <style name="def:comment" foreground="#87ceeb" italic="true"/>
+  
+  <style name="def:shebang" foreground="#808080" bold="true"/>
+
+  <style name="def:constant"         foreground="#FFA0A0"/>
+  <style name="def:string"           foreground="#FFA0A0"/>
+  <style name="def:special-char"     foreground="#FFA0A0"/>
+  <style name="def:special-constant" foreground="#FFA0A0"/>
+  <style name="def:floating-point"   foreground="#FFA0A0"/>
+
+  <style name="def:identifier" foreground="#fafad2"/> 
+
+  <style name="def:statement" foreground="#f0e68c" bold="true"/>
+
+  <style name="def:type" foreground="#bbb469" bold="true"/> 
+
+  <style name="def:preprocessor" foreground="#CD5C5C"/>
+  <style name="def:error"        foreground="#ffff00" background="#ff0000" bold="true"/>
+
+</style-scheme>

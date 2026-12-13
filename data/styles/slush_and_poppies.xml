@@ -1,0 +1,71 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<style-scheme id="slushpoppies" name="Slush and Poppies" kind="light" version="1.0">
+  <description>Low-contrast theme with a white background</description>
+
+  <color name="off_white"       value="#f8f8ff"/>
+  <color name="black"           value="#000000"/>
+  <color name="light_grey"      value="#d9d9d9"/>
+  <color name="medium_grey"     value="#bfbfbf"/>
+  <color name="dark_grey"       value="#333333"/>
+  <color name="steelblue3"      value="#4f94cd"/>
+  <color name="dark_maroon"     value="#002f29"/>
+  <color name="dark_pine_green" value="#406040"/>
+  <color name="maroon"          value="#800000"/>
+  <color name="faded_red"       value="#c03030"/>
+  <color name="dark_teal"       value="#2060a0"/>
+  <color name="teal"            value="#0080a0"/>
+  <color name="purple"          value="#8000c0"/>
+  <color name="yellow"          value="#f9ee98"/>
+
+  <style name="text"         foreground="black" background="off_white"/>
+  <style name="cursor"       foreground="black"/>
+  <style name="current-line" background="light_grey"/>
+  <style name="line-numbers" foreground="dark_grey" background="off_white"/>
+  
+  <style name="bracket-match"    background="steelblue3"/>
+  <style name="bracket-mismatch" background="dark_maroon" bold="true"/>
+  <style name="search-match"     foreground="off_white" background="steelblue3"/>
+
+  <style name="def:comment"             foreground="dark_pine_green"/>
+  <style name="def:shebang"             foreground="dark_pine_green" italic="true"/>
+  <style name="def:doc-comment-element" foreground="dark_pine_green" bold="true"/>
+
+  <style name="def:constant"         foreground="black"/>
+  <style name="def:string"           foreground="faded_red"/>
+  
+  <style name="def:special-char"     foreground="black" background="purple"/>
+  
+  <style name="def:special-constant" foreground="teal" bold="true"/>
+  <style name="def:boolean"          foreground="black"/>
+  <style name="def:number"           foreground="dark_teal"/>
+  <style name="def:floating-point"   foreground="dark_teal"/>
+  <style name="def:keyword"          foreground="teal" bold="true"/>
+  <style name="def:builtin"          foreground="teal" bold="true"/>
+  <style name="def:variable"         foreground="black"/>
+  
+  <style name="def:identifier" foreground="black"/>
+
+  <style name="def:statement" foreground="teal"/>
+
+  <style name="def:type" foreground="maroon"/>
+  
+  <style name="def:error"                  foreground="off_white" background="dark_maroon" bold="true"/>
+  <style name="def:note"                   foreground="yellow" bold="true"/>
+  <style name="def:net-address-in-comment" foreground="steelblue3" italic="false" underline="true"/>
+  
+  <style name="def:preprocessor"           foreground="maroon"/>
+    
+  <style name="c:preprocessor" use-style="def:special-char"/>
+
+  <style name="diff:ignore" foreground="medium_grey"/>
+
+  <style name="ruby:module-handler" foreground="teal"/>
+  <style name="ruby:symbol"         foreground="black"/>
+  <style name="ruby:regex"          foreground="faded_red"/>
+
+  <style name="sh:others" use-style="text"/>
+  
+  <style name="xml:attribute-name" foreground="purple"/>
+  <style name="xml:element-name"   foreground="teal"/>
+
+</style-scheme>

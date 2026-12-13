@@ -1500,6 +1500,8 @@ impl SimpleComponent for AppModel {
         _root: Self::Root,
         sender: ComponentSender<Self>,
     ) -> ComponentParts<Self> {
+        register_data_paths();
+
         let dirty = Rc::new(Cell::new(false));
         let dirty_shared = dirty.clone();
 
@@ -2255,7 +2257,56 @@ fn save_atomic(path: &Path, contents: &[u8]) -> std::io::Result<()> {
     })
 }
 
+fn data_roots() -> Vec<PathBuf> {
+    let mut roots = Vec::new();
+
+    if let Some(data_home) = std::env::var_os("XDG_DATA_HOME") {
+        roots.push(PathBuf::from(data_home).join("rustpad"));
+    } else if let Some(home) = std::env::var_os("HOME") {
+        roots.push(PathBuf::from(home).join(".local/share/rustpad"));
+    }
+    roots.push(PathBuf::from("/usr/share/rustpad"));
+
+    if let Some(manifest) = option_env!("CARGO_MANIFEST_DIR") {
+        roots.push(PathBuf::from(manifest).join("data"));
+    }
+
+    roots
+}
+
+fn register_data_paths() {
+    for root in data_roots() {
+        let styles = root.join("styles");
+        if styles.is_dir() {
+            sourceview5::StyleSchemeManager::default()
+                .prepend_search_path(styles.to_string_lossy().as_ref());
+        }
+
+        let languages = root.join("languages");
+        if languages.is_dir() {
+            sourceview5::LanguageManager::default()
+                .prepend_search_path(languages.to_string_lossy().as_ref());
+        }
+    }
+}
+
 fn main() {
+    if std::env::args().any(|argument| argument == "--check-data") {
+        gtk::init().expect("GTK could not be initialized");
+        register_data_paths();
+        println!(
+            "languages: {}",
+            sourceview5::LanguageManager::default().language_ids().len()
+        );
+        println!(
+            "schemes: {}",
+            sourceview5::StyleSchemeManager::default()
+                .scheme_ids()
+                .len()
+        );
+        return;
+    }
+
     let app = RelmApp::new("io.github.rustpad");
     app.run::<AppModel>(());
 }

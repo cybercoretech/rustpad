@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<style-scheme id="colloid" name="Colloid" version="1.0" kind="dark">
+  <author>rustpad contributors</author>
+  <description>Colloid color scheme adapted for GtkSourceView 5</description>
+
+  <color name="bg" value="#1e1e22"/>
+  <color name="bg-alt" value="#17171a"/>
+  <color name="fg" value="#d4d4d8"/>
+  <color name="comment" value="#6b6b73"/>
+  <color name="selection" value="#33415e"/>
+  <color name="current" value="#26262c"/>
+  <color name="keyword" value="#7aa2f7"/>
+  <color name="type" value="#e0af68"/>
+  <color name="function" value="#7dcfff"/>
+  <color name="constant" value="#bb9af7"/>
+  <color name="number" value="#ff9e64"/>
+  <color name="string" value="#9ece6a"/>
+  <color name="special" value="#89ddff"/>
+  <color name="preproc" value="#f7768e"/>
+  <color name="operator" value="#89ddff"/>
+  <color name="accent" value="#7dcfff"/>
+  <color name="search" value="#3d59a1"/>
+  <color name="error" value="#f7768e"/>
+
+  <style name="text" foreground="fg" background="bg"/>
+  <style name="cursor" foreground="accent"/>
+  <style name="selection" background="selection"/>
+  <style name="selection-unfocused" background="selection"/>
+  <style name="line-numbers" foreground="comment" background="bg-alt"/>
+  <style name="current-line" background="current"/>
+  <style name="current-line-number" foreground="fg" background="current"/>
+  <style name="search-match" foreground="bg" background="search"/>
+  <style name="bracket-matching" foreground="accent" background="current" bold="true"/>
+
+  <style name="def:comment" foreground="comment" italic="true"/>
+  <style name="def:keyword" foreground="keyword" bold="true"/>
+  <style name="def:statement" foreground="keyword"/>
+  <style name="def:type" foreground="type"/>
+  <style name="def:function" foreground="function"/>
+  <style name="def:constant" foreground="constant" bold="true"/>
+  <style name="def:number" foreground="number"/>
+  <style name="def:boolean" foreground="number"/>
+  <style name="def:float" foreground="number"/>
+  <style name="def:string" foreground="string"/>
+  <style name="def:special-char" foreground="special"/>
+  <style name="def:preprocessor" foreground="preproc"/>
+  <style name="def:identifier" foreground="fg"/>
+  <style name="def:operator" foreground="operator"/>
+  <style name="def:builtin" foreground="function"/>
+  <style name="def:variable" foreground="fg"/>
+  <style name="def:error" foreground="error" bold="true"/>
+  <style name="diff:added-line" foreground="string"/>
+  <style name="diff:removed-line" foreground="constant"/>
+  <style name="diff:changed-line" foreground="number"/>
+</style-scheme>

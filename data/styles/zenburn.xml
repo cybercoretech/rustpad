@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<style-scheme id="zenburn" name="Zenburn" kind="dark" version="1.0">
+    <description>Zenburn theme</description>
+
+    <style name="text"                background="#3f3f3f" foreground="#dcdccc"/>
+    <style name="cursor"              background="#8faf9f" foreground="#000d18" bold="true"/>
+    <style name="line-numbers"        background="#464646" foreground="#7f8f8f"/>
+    <style name="search-match"        background="#385f38" foreground="#ffffe0"/>
+    <style name="selection"           background="#ef7950"/>
+    <style name="selection-unfocused" background="#ef7950"/>
+
+    <style name="diff:added-line"     background="#313c36" foreground="#709080" bold="true"/>
+    <style name="diff:changed-line"   background="#333333"/>
+    <style name="diff:removed-line"   background="#464646" foreground="#333333"/>
+
+    <style name="def:boolean"         foreground="#dca3a3"/>
+    <style name="def:comment"         foreground="#7f9f7f"/>
+    <style name="def:constant"        foreground="#dca3a3" bold="true"/>
+    <style name="def:function"        foreground="#efef8f"/>
+    <style name="def:identifier"      foreground="#efdcbc"/>
+    <style name="def:keyword"         foreground="#f0dfaf" bold="true"/>
+    <style name="def:number"          foreground="#8cd0d3"/>
+    <style name="def:preprocessor"    foreground="#ffcfaf" bold="true"/>
+    <style name="def:special-char"    foreground="#cfbfaf"/>
+    <style name="def:statement"       background="#3f3f3f" foreground="#e3ceab"/>
+    <style name="def:string"          foreground="#cc9393"/>
+    <style name="def:type"            foreground="#dfdfbf" bold="true"/>
+    
+    <style name="def:error"           background="#201010" foreground="#ef9f9f" bold="true"/>
+
+</style-scheme>

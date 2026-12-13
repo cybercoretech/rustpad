@@ -1,0 +1,76 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<style-scheme id="cobalt_dark" name="Cobalt Dark" kind="dark" version="1.0">
+  <description>Cobalt color scheme with dark background</description>
+
+  <color name="faded_yellow"     value="#ffee80"/>
+  <color name="bright_orange"    value="#ff9d00"/>
+  <color name="faded_orange"     value="#ffb054"/>
+  <color name="nail_polish_pink" value="#ff0044"/>
+  <color name="neon_pink"        value="#ffdd00"/>
+  <color name="sky_blue"         value="#0088ff"/>
+  <color name="teal_blue"        value="#80ffbb"/>
+  <color name="light_blue"       value="#0065bf"/>
+  <color name="medium_blue"      value="#003b70"/>
+  <color name="dark_blue"        value="#001b33"/>
+  <color name="black_blue"       value="#000d1a"/>
+  <color name="white"            value="#ffffff"/>
+  <color name="pale_grey"        value="#eeeeee"/>
+  <color name="steel_grey"       value="#333333"/>
+  <color name="spring_green"     value="#3ad900"/>
+  <color name="light_grey"       value="#cccccc"/>
+  <color name="dark_maroon"      value="#002f29"/>
+  <color name="bluish_grey"      value="#777777"/>
+  <color name="steelblue3"       value="#4f94cd"/>
+  <color name="black"            value="#000000"/>
+
+  <style name="text"           foreground="white" background="black"/>
+  <style name="cursor"         foreground="white"/>
+  <style name="current-line"   background="medium_blue"/>
+  <style name="line-numbers"   foreground="light_blue" background="black_blue"/>
+  <style name="draw-spaces"    foreground="medium_blue"/>
+  
+  <style name="bracket-match"    foreground="bright_orange" bold="true"/>
+  <style name="bracket-mismatch" background="dark_maroon" bold="true"/>
+  <style name="search-match"     foreground="white" background="sky_blue"/>
+
+  <style name="def:comment"             foreground="sky_blue" italic="true"/>
+  <style name="def:shebang"             foreground="sky_blue" italic="true"/>
+  <style name="def:doc-comment-element" foreground="sky_blue" bold="true"/>
+
+  <style name="def:constant"         foreground="faded_yellow"/>
+  <style name="def:string"           foreground="spring_green"/>
+  <style name="def:special-char"     foreground="light_grey"/>
+  <style name="def:special-constant" foreground="nail_polish_pink" bold="true"/>
+  <style name="def:boolean"          foreground="nail_polish_pink"/>
+  <style name="def:number"           foreground="nail_polish_pink"/>
+  <style name="def:floating-point"   foreground="nail_polish_pink"/>
+  <style name="def:keyword"          foreground="bright_orange" bold="true"/>
+  <style name="def:builtin"          foreground="bright_orange" bold="true"/>
+  <style name="def:variable"         foreground="light_grey"/>
+  
+  <style name="def:identifier" foreground="light_grey"/>
+
+  <style name="def:statement" foreground="bright_orange"/>
+
+  <style name="def:type" foreground="teal_blue"/>
+  
+  <style name="def:error"                  foreground="white" background="dark_maroon" bold="true"/>
+  <style name="def:note"                   foreground="neon_pink" bold="true"/>
+  <style name="def:net-address-in-comment" foreground="teal_blue" italic="false" underline="true"/>
+  <style name="def:preprocessor"           foreground="light_grey"/>
+    
+  <style name="c:preprocessor" use-style="def:special-char"/>
+
+  <style name="diff:ignore" foreground="bluish_grey"/>
+
+  <style name="ruby:module-handler" foreground="teal_blue"/>
+  <style name="ruby:symbol"         foreground="nail_polish_pink"/>
+  <style name="ruby:regex"          foreground="teal_blue"/>
+
+  <style name="sh:function" foreground="neon_pink"/>
+  <style name="sh:others"   use-style="text"/>
+  
+  <style name="xml:attribute-name" foreground="light_grey"/>
+  <style name="xml:element-name"   foreground="teal_blue"/>
+
+</style-scheme>
