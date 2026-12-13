@@ -2,6 +2,12 @@
 name = "rustpad"
 version = "0.1.0"
 edition = "2024"
+description = "A fast, native text editor written in Rust with GTK4 and GtkSourceView"
+license = "GPL-2.0-or-later"
+repository = "https://github.com/cybercoretech/rustpad"
+readme = "README.md"
+keywords = ["editor", "gtk", "text-editor"]
+categories = ["gui"]
 
 [dependencies]
 base64 = "0.23.1"

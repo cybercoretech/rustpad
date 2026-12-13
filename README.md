@@ -1,5 +1,7 @@
 # 📝 rustpad
 
+<img src="data/icons/hicolor/scalable/apps/io.github.rustpad.svg" width="96" alt="rustpad icon"> 
+
 A fast, native text editor written in **Rust** with **GTK4**, **GtkSourceView 5** and **Relm4** &mdash; inspired by [Mousepad](https://gitlab.xfce.org/apps/mousepad) and [Xed](https://github.com/linuxmint/xed).
 
 rustpad is a small, hackable editor: tabbed documents, syntax highlighting, color schemes, multiple encodings, search & replace, printing, autosave and a compile-time plugin registry.
@@ -115,6 +117,15 @@ Run the tests:
 cargo test
 ```
 
+On Arch Linux you can also build and install the package with the included `PKGBUILD`:
+
+```bash
+cd rustpad
+makepkg -si
+```
+
+That installs the binary, desktop entry, app icon, and the bundled themes and languages under `/usr/share/rustpad`.
+
 ## ⌨️ Keyboard shortcuts
 
 | Shortcut | Action |
@@ -140,8 +151,13 @@ cargo test
 ```
 rustpad/
 ├── src/
-│   └── main.rs          # Relm4 app, document model, plugins, persistence
+│   ├── main.rs          # Relm4 app model, view and update loop
+│   ├── document.rs      # documents, encodings, line endings, data paths
+│   ├── plugins.rs       # plugin API, built-ins, external plugin protocol
+│   └── storage.rs       # preferences and session persistence
 ├── data/
+│   ├── icons/           # hicolor app icon
+│   ├── io.github.rustpad.desktop
 │   ├── languages/       # bundled GtkSourceView language specs
 │   └── styles/          # bundled GtkSourceView color schemes
 ├── docs/
@@ -149,6 +165,9 @@ rustpad/
 │   └── screenshots/     # README images
 ├── examples/
 │   └── plugins/shout/   # example external plugin
+├── .github/workflows/   # CI (fmt, clippy, tests)
+├── PKGBUILD
+├── LICENSE
 ├── Cargo.toml
 └── README.md
 ```
@@ -233,6 +252,12 @@ External plugins run as your user with your permissions, so install only scripts
 - No split view, LSP integration or dynamic plugin loading (yet).
 - The gedit-derived schemes were written for older GtkSourceView versions; they were only mechanically normalized, so some may look plain.
 - The GUI layer is not exercised by automated tests; core file/encoding/state logic is.
+
+## 📄 License
+
+rustpad is licensed under the **GNU General Public License v2.0 or later**. See [LICENSE](LICENSE).
+
+Bundled third-party data keeps its own terms: the GtkSourceView language specs are LGPL-2.1-or-later, and the gedit theme collection is attributed in [`data/README.md`](data/README.md).
 
 ## 🙏 Credits
 

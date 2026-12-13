@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128" role="img" aria-label="rustpad">
+  <defs>
+    <linearGradient id="rust" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#f74c00"/>
+      <stop offset="1" stop-color="#8f2d0a"/>
+    </linearGradient>
+    <linearGradient id="paper" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#fffaf3"/>
+      <stop offset="1" stop-color="#efdcc6"/>
+    </linearGradient>
+  </defs>
+
+  <rect x="4" y="4" width="120" height="120" rx="26" fill="url(#rust)"/>
+
+  <path d="M32 22h45l17 17v65a7 7 0 0 1-7 7H32a7 7 0 0 1-7-7V29a7 7 0 0 1 7-7z" fill="url(#paper)"/>
+  <path d="M77 22l17 17H83a6 6 0 0 1-6-6z" fill="#d5bda0"/>
+
+  <g fill="#c7ac8d">
+    <rect x="37" y="49" width="43" height="5" rx="2.5"/>
+    <rect x="37" y="61" width="55" height="5" rx="2.5"/>
+    <rect x="37" y="73" width="49" height="5" rx="2.5"/>
+    <rect x="37" y="85" width="29" height="5" rx="2.5"/>
+  </g>
+
+  <g transform="translate(92 92)">
+    <circle r="24" fill="#b7410e" stroke="#fffaf3" stroke-width="3"/>
+    <g fill="#fffaf3">
+      <circle r="8.5"/>
+      <rect x="-2.7" y="-17" width="5.4" height="9.5" rx="1.6"/>
+      <rect x="-2.7" y="-17" width="5.4" height="9.5" rx="1.6" transform="rotate(45)"/>
+      <rect x="-2.7" y="-17" width="5.4" height="9.5" rx="1.6" transform="rotate(90)"/>
+      <rect x="-2.7" y="-17" width="5.4" height="9.5" rx="1.6" transform="rotate(135)"/>
+      <rect x="-2.7" y="-17" width="5.4" height="9.5" rx="1.6" transform="rotate(180)"/>
+      <rect x="-2.7" y="-17" width="5.4" height="9.5" rx="1.6" transform="rotate(225)"/>
+      <rect x="-2.7" y="-17" width="5.4" height="9.5" rx="1.6" transform="rotate(270)"/>
+      <rect x="-2.7" y="-17" width="5.4" height="9.5" rx="1.6" transform="rotate(315)"/>
+    </g>
+    <circle r="4" fill="#b7410e"/>
+  </g>
+</svg>

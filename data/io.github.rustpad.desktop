@@ -1,0 +1,12 @@
+[Desktop Entry]
+Type=Application
+Name=rustpad
+GenericName=Text Editor
+Comment=A fast, native text editor written in Rust
+Exec=rustpad %F
+Icon=io.github.rustpad
+Terminal=false
+Categories=Utility;TextEditor;GTK;
+Keywords=text;editor;code;rust;notepad;
+StartupNotify=true
+MimeType=text/plain;
