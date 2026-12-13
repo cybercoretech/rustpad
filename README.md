@@ -1,6 +1,6 @@
 # 📝 rustpad
 
-A fast, native text editor written in **Rust** with **GTK4**, **GtkSourceView 5** and **Relm4** â€” inspired by [Mousepad](https://gitlab.xfce.org/apps/mousepad) and [Xed](https://github.com/linuxmint/xed).
+A fast, native text editor written in **Rust** with **GTK4**, **GtkSourceView 5** and **Relm4** &mdash; inspired by [Mousepad](https://gitlab.xfce.org/apps/mousepad) and [Xed](https://github.com/linuxmint/xed).
 
 rustpad is a small, hackable editor: tabbed documents, syntax highlighting, color schemes, multiple encodings, search & replace, printing, autosave and a compile-time plugin registry.
 
@@ -32,8 +32,8 @@ rustpad is a small, hackable editor: tabbed documents, syntax highlighting, colo
 
 ### 🧩 Plugins
 A compile-time Rust plugin registry. Built-in plugins:
-- **Word Count** â€” words, lines and characters
-- **Transform** â€” uppercase/lowercase the selection
+- **Word Count** &mdash; words, lines and characters
+- **Transform** &mdash; uppercase/lowercase the selection
 
 ## 🖥️ Tech stack
 
@@ -50,8 +50,8 @@ A compile-time Rust plugin registry. Built-in plugins:
 rustpad bundles GtkSourceView data in `data/` and prepends it to the library's
 search paths at startup:
 
-- **48 color schemes** â€” 30 from the [gedit theme collection](https://github.com/mig/gedit-themes), 10 rustpad originals (Catppuccin Mocha, Dracula, Nord, Graphite, Colloid, Ayu Dark, Omni, DarkKnight, Blue Mood, ZeroCode Dark) and 8 GtkSourceView built-ins.
-- **183 languages** â€” 172 specs from [ThiefMD's custom GtkSourceView languages](https://github.com/ThiefMD/custom-gtksourceview-languages) plus GtkSourceView's own.
+- **48 color schemes** &mdash; 30 from the [gedit theme collection](https://github.com/mig/gedit-themes), 10 rustpad originals (Catppuccin Mocha, Dracula, Nord, Graphite, Colloid, Ayu Dark, Omni, DarkKnight, Blue Mood, ZeroCode Dark) and 8 GtkSourceView built-ins.
+- **183 languages** &mdash; 172 specs from [ThiefMD's custom GtkSourceView languages](https://github.com/ThiefMD/custom-gtksourceview-languages) plus GtkSourceView's own.
 
 Pick a language from the status bar and a scheme in Preferences. See
 [`data/README.md`](data/README.md) for provenance and licenses.
