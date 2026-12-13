@@ -45,15 +45,45 @@ A compile-time Rust plugin registry. Built-in plugins:
 | Editor widget | GtkSourceView 5 |
 | Persistence | JSON state file via Serde |
 
-## 🎨 Themes & languages
+## 🎨 Syntax highlighting & themes
 
-rustpad bundles GtkSourceView data in `data/` and prepends it to the library's
-search paths at startup:
+rustpad uses **GtkSourceView 5** for highlighting and bundles its own language
+and style data in `data/`, prepended to the library's search paths at startup.
 
-- **48 color schemes** &mdash; 30 from the [gedit theme collection](https://github.com/mig/gedit-themes), 10 rustpad originals (Catppuccin Mocha, Dracula, Nord, Graphite, Colloid, Ayu Dark, Omni, DarkKnight, Blue Mood, ZeroCode Dark) and 8 GtkSourceView built-ins.
-- **183 languages** &mdash; 172 specs from [ThiefMD's custom GtkSourceView languages](https://github.com/ThiefMD/custom-gtksourceview-languages) plus GtkSourceView's own.
+### 🗣️ Languages
+- **183 languages** available: 172 specs from [ThiefMD's custom GtkSourceView languages](https://github.com/ThiefMD/custom-gtksourceview-languages) plus GtkSourceView's own.
+- The language is guessed from the file name when you open a file.
+- The status bar has a searchable language picker, and each tab keeps its own language.
+- Specs load from `data/languages/`.
 
-Pick a language from the status bar and a scheme in Preferences. See
+### 🌈 Color schemes
+**48 schemes** are selectable in Preferences:
+
+| Source | Count | Examples |
+|---|---|---|
+| gedit theme collection | 30 | zenburn, oblivion, railscasts, dusk |
+| rustpad originals | 10 | Catppuccin Mocha, Dracula, Nord, Graphite, Colloid, Ayu Dark, Omni, DarkKnight, Blue Mood, ZeroCode Dark |
+| GtkSourceView built-ins | 8 | Adwaita, Adwaita-dark, classic, tango |
+
+"Follow dark mode" is the default: dark mode selects `Adwaita-dark` and asks GTK
+for a dark UI, while light mode uses `Adwaita`. Picking an explicit scheme
+overrides that choice. Schemes load from `data/styles/`.
+
+### 🔎 Checking bundled data
+
+```bash
+cargo run -- --check-data
+```
+
+Expected output:
+
+```
+languages: 183
+schemes: 48
+```
+
+Lookup order: `$XDG_DATA_HOME/rustpad`, then `/usr/share/rustpad`, then the
+repository's `data/` directory in development builds. See
 [`data/README.md`](data/README.md) for provenance and licenses.
 
 ## 🚀 Build & run
@@ -162,6 +192,7 @@ Because Rust has no stable plugin ABI, plugins are compiled into the binary rath
 - Encoding detection is best-effort; unusual legacy encodings may be read as Windows-1252.
 - Autosave only applies to documents that already have a file path.
 - No split view, LSP integration or dynamic plugin loading (yet).
+- The gedit-derived schemes were written for older GtkSourceView versions; they were only mechanically normalized, so some may look plain.
 - The GUI layer is not exercised by automated tests; core file/encoding/state logic is.
 
 ## 🙏 Credits
