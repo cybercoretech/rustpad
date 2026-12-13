@@ -31,6 +31,7 @@ enum AppMsg {
     DiscardAllAndClose,
     SaveAllAndClose,
     SaveActiveAndQuit,
+    DialogFinished,
     OpenSearch,
     OpenReplace,
     SearchClosed,
@@ -372,6 +373,7 @@ struct AppModel {
     languages: Vec<sourceview5::Language>,
     language_dropdown: Option<gtk::DropDown>,
     syncing_language: bool,
+    dialog_open: bool,
 }
 
 impl AppModel {
@@ -675,7 +677,7 @@ impl AppModel {
 
                 match self.pending_after_save.take() {
                     Some(AfterSave::CloseTab(close_id)) => self.remove_document(close_id),
-                    Some(AfterSave::Quit) => self.close_window_soon(),
+                    Some(AfterSave::Quit) => self.destroy_window_soon(),
                     None => {}
                 }
             }
@@ -770,9 +772,9 @@ impl AppModel {
         );
     }
 
-    fn close_window_soon(&self) {
+    fn destroy_window_soon(&self) {
         if let Some(window) = self.window.clone() {
-            gtk::glib::idle_add_local_once(move || window.close());
+            gtk::glib::idle_add_local_once(move || window.destroy());
         }
     }
 
@@ -799,6 +801,11 @@ impl AppModel {
             return;
         }
 
+        if self.dialog_open {
+            return;
+        }
+        self.dialog_open = true;
+
         let multiple = modified.len() > 1;
         let dialog = gtk::AlertDialog::builder()
             .message("Close without saving?")
@@ -821,32 +828,44 @@ impl AppModel {
         dialog.choose(
             self.window.as_ref(),
             None::<&gtk::gio::Cancellable>,
-            move |result| match result {
-                Ok(1) => sender.input(AppMsg::DiscardAllAndClose),
-                Ok(2) => {
-                    if multiple {
-                        sender.input(AppMsg::SaveAllAndClose);
-                    } else {
-                        sender.input(AppMsg::SaveActiveAndQuit);
+            move |result| {
+                sender.input(AppMsg::DialogFinished);
+                match result {
+                    Ok(1) => sender.input(AppMsg::DiscardAllAndClose),
+                    Ok(2) => {
+                        if multiple {
+                            sender.input(AppMsg::SaveAllAndClose);
+                        } else {
+                            sender.input(AppMsg::SaveActiveAndQuit);
+                        }
                     }
+                    _ => {}
                 }
-                _ => {}
             },
         );
     }
 
     fn confirm_close_tab(&mut self, id: DocId, sender: &ComponentSender<Self>) {
-        let Some(document) = self.docs.iter().find(|doc| doc.id == id) else {
+        let Some((modified, name)) = self
+            .docs
+            .iter()
+            .find(|doc| doc.id == id)
+            .map(|doc| (doc.modified, doc.display_name()))
+        else {
             return;
         };
-        if !document.modified {
+        if !modified {
             self.remove_document(id);
             return;
         }
+        if self.dialog_open {
+            return;
+        }
+        self.dialog_open = true;
 
         let dialog = gtk::AlertDialog::builder()
             .message("Close without saving?")
-            .detail(format!("{} has unsaved changes.", document.display_name()))
+            .detail(format!("{name} has unsaved changes."))
             .buttons(["Cancel", "Discard", "Save"])
             .cancel_button(0)
             .default_button(0)
@@ -857,10 +876,13 @@ impl AppModel {
         dialog.choose(
             self.window.as_ref(),
             None::<&gtk::gio::Cancellable>,
-            move |result| match result {
-                Ok(1) => sender.input(AppMsg::CloseTabDiscard(id)),
-                Ok(2) => sender.input(AppMsg::CloseTabSave(id)),
-                _ => {}
+            move |result| {
+                sender.input(AppMsg::DialogFinished);
+                match result {
+                    Ok(1) => sender.input(AppMsg::CloseTabDiscard(id)),
+                    Ok(2) => sender.input(AppMsg::CloseTabSave(id)),
+                    _ => {}
+                }
             },
         );
     }
@@ -1539,6 +1561,7 @@ impl SimpleComponent for AppModel {
             languages: Vec::new(),
             language_dropdown: None,
             syncing_language: false,
+            dialog_open: false,
         };
 
         let widgets = view_output!();
@@ -1816,7 +1839,7 @@ impl SimpleComponent for AppModel {
             AppMsg::QuitRequested => self.confirm_quit(&sender),
             AppMsg::DiscardAllAndClose => {
                 self.dirty.set(false);
-                self.close_window_soon();
+                self.destroy_window_soon();
             }
             AppMsg::SaveAllAndClose => {
                 if self
@@ -2090,6 +2113,7 @@ impl SimpleComponent for AppModel {
                     .build();
                 dialog.show(self.window.as_ref());
             }
+            AppMsg::DialogFinished => self.dialog_open = false,
             AppMsg::Error(message) => self.show_error(&message),
         }
     }
