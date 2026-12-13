@@ -706,7 +706,7 @@ impl AppModel {
                  notebook > header > tabs > tab { min-height: 0; padding: 0 3px; } \
                  notebook > header > tabs > tab label { font-size: 0.8em; padding: 0 1px; } \
                  notebook > header > tabs > tab button { min-width: 12px; min-height: 12px; padding: 0; }";
-            provider.load_from_string(&format!("{editor} {chrome}"));
+            provider.load_from_data(&format!("{editor} {chrome}"));
         }
 
         if let Some(settings) = gtk::Settings::default() {

@@ -100,7 +100,7 @@ Prerequisites: a Rust toolchain and GTK4/GtkSourceView 5 development files.
 On Arch Linux:
 
 ```bash
-sudo pacman -S --needed base-devel gtk4 gtksourceview5
+sudo pacman -S --needed base-devel gtk4 gtksourceview5 libadwaita
 ```
 
 Then:
