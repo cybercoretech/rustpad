@@ -1,0 +1,13 @@
+{
+  "name": "Shout",
+  "description": "Example external plugin that uppercases the document",
+  "version": "1.0",
+  "commands": [
+    {
+      "id": "shout",
+      "label": "Shout Document",
+      "description": "Uppercase the whole document",
+      "script": "shout.py"
+    }
+  ]
+}

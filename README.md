@@ -31,9 +31,9 @@ rustpad is a small, hackable editor: tabbed documents, syntax highlighting, colo
 - Zoom in/out/reset
 
 ### 🧩 Plugins
-A compile-time Rust plugin registry. Built-in plugins:
-- **Word Count** &mdash; words, lines and characters
-- **Transform** &mdash; uppercase/lowercase the selection
+Two plugin layers:
+- **Built-in Rust plugins** (compile-time): Word Count, Transform, Line Tools, Data Tools, Insert Tools.
+- **External script plugins** (runtime): JSON manifests plus executables loaded from your data directory. See [`docs/plugins.md`](docs/plugins.md).
 
 ## 🖥️ Tech stack
 
@@ -140,7 +140,10 @@ rustpad/
 │   ├── languages/       # bundled GtkSourceView language specs
 │   └── styles/          # bundled GtkSourceView color schemes
 ├── docs/
+│   ├── plugins.md       # plugin manifest and protocol reference
 │   └── screenshots/     # README images
+├── examples/
+│   └── plugins/shout/   # example external plugin
 ├── Cargo.toml
 └── README.md
 ```
@@ -151,41 +154,63 @@ Per-user state (recent files, session, preferences) lives in:
 ~/.config/rustpad/state.json
 ```
 
-## 🔌 Writing a plugin
+## 🔌 Plugins
 
-Plugins implement a small trait and are registered at startup:
+rustpad has two plugin layers.
+
+### Built-in Rust plugins
+
+Implement the `Plugin` trait and register it in `load_plugins()`:
 
 ```rust
 struct MyPlugin;
 
 impl Plugin for MyPlugin {
-    fn name(&self) -> &'static str { "My Plugin" }
+    fn info(&self) -> PluginInfo {
+        PluginInfo {
+            name: "My Plugin".to_string(),
+            description: "What it does".to_string(),
+            version: "1.0".to_string(),
+        }
+    }
 
     fn commands(&self) -> Vec<PluginCommand> {
-        vec![PluginCommand {
-            id: "my-command",
-            label: "Do Something",
-            run: my_command,
-        }]
+        vec![builtin_command("my-command", "Do Something", my_command)]
     }
 }
 
 fn my_command(context: &PluginContext) {
-    // context.buffer, context.window, context.path
+    // context.buffer, context.view, context.window,
+    // context.path and context.sender are available
 }
 ```
 
-Register it in `AppModel::init`:
+Bundled built-ins:
 
-```rust
-plugins: vec![
-    Box::new(WordCountPlugin),
-    Box::new(TransformPlugin),
-    Box::new(MyPlugin),
-],
+| Plugin | Commands |
+|---|---|
+| Word Count | Count Words |
+| Transform | Uppercase / Lowercase Selection, Open Selection in New Tab |
+| Line Tools | Sort, Reverse, Deduplicate, Trim Trailing Whitespace |
+| Data Tools | Format / Minify JSON, Base64 Encode / Decode |
+| Insert Tools | Insert Date and Time |
+
+### External script plugins
+
+Drop a manifest and an executable into `~/.local/share/rustpad/plugins`. rustpad sends one JSON request on stdin and reads one JSON reply from stdout, on a worker thread with a 10 second timeout.
+
+```json
+{
+  "name": "Shout",
+  "commands": [
+    { "id": "shout", "label": "Shout Document", "script": "shout.py" }
+  ]
+}
 ```
 
-Because Rust has no stable plugin ABI, plugins are compiled into the binary rather than loaded as `.so` files.
+A ready-to-install example lives in [`examples/plugins/shout`](examples/plugins/shout), and the full manifest and protocol reference is in [`docs/plugins.md`](docs/plugins.md).
+
+External plugins run as your user with your permissions, so install only scripts you trust.
 
 ## ⚠️ Limitations
 

@@ -3,6 +3,8 @@ use std::io::Write as _;
 use std::path::{Path, PathBuf};
 use std::rc::Rc;
 
+use base64::Engine as _;
+use base64::engine::general_purpose::STANDARD;
 use relm4::prelude::*;
 use serde::{Deserialize, Serialize};
 use sourceview5::prelude::*;
@@ -77,6 +79,11 @@ enum AppMsg {
     Print,
     ToggleFullscreen,
     RunPlugin(String),
+    NewDocumentFromPlugin(String),
+    PluginResult {
+        command_id: String,
+        result: Result<ExternalResult, String>,
+    },
     About,
     Error(String),
 }
@@ -188,56 +195,130 @@ impl Document {
 
 struct PluginContext<'a> {
     buffer: &'a sourceview5::Buffer,
+    view: &'a sourceview5::View,
     window: &'a gtk::ApplicationWindow,
     path: Option<&'a Path>,
+    sender: &'a ComponentSender<AppModel>,
 }
 
+impl PluginContext<'_> {
+    fn text(&self) -> String {
+        self.buffer
+            .text(&self.buffer.start_iter(), &self.buffer.end_iter(), true)
+            .to_string()
+    }
+
+    fn selected_text(&self) -> Option<String> {
+        self.buffer
+            .selection_bounds()
+            .map(|(start, end)| self.buffer.text(&start, &end, true).to_string())
+    }
+
+    fn transform(&self, transform: impl FnOnce(&str) -> String) {
+        if let Some((mut start, mut end)) = self.buffer.selection_bounds() {
+            let selected = self.buffer.text(&start, &end, true).to_string();
+            self.buffer.delete(&mut start, &mut end);
+            self.buffer.insert(&mut start, &transform(&selected));
+        } else {
+            let cursor = self.buffer.cursor_position();
+            let replaced = transform(&self.text());
+            self.buffer.set_text(&replaced);
+            let iter = self.buffer.iter_at_offset(cursor);
+            self.buffer.place_cursor(&iter);
+        }
+    }
+
+    fn insert_at_cursor(&self, value: &str) {
+        let mut iter = self.buffer.iter_at_mark(&self.buffer.get_insert());
+        self.buffer.insert(&mut iter, value);
+        self.view.scroll_to_iter(&mut iter, 0.0, false, 0.0, 0.0);
+    }
+
+    fn open_in_new_tab(&self, text: &str) {
+        self.sender
+            .input(AppMsg::NewDocumentFromPlugin(text.to_string()));
+    }
+
+    fn notify(&self, title: &str, detail: &str) {
+        let dialog = gtk::AlertDialog::builder()
+            .message(title)
+            .detail(detail)
+            .build();
+        dialog.show(Some(self.window));
+    }
+}
+
+#[derive(Clone)]
+struct PluginInfo {
+    name: String,
+    description: String,
+    version: String,
+}
+
+#[derive(Clone)]
+enum CommandAction {
+    Builtin(fn(&PluginContext)),
+    External { script: PathBuf, command: String },
+}
+
+#[derive(Clone)]
 struct PluginCommand {
-    id: &'static str,
-    label: &'static str,
-    run: fn(&PluginContext),
+    id: String,
+    label: String,
+    description: String,
+    action: CommandAction,
 }
 
 trait Plugin {
-    fn name(&self) -> &'static str;
+    fn info(&self) -> PluginInfo;
     fn commands(&self) -> Vec<PluginCommand>;
+}
+
+fn builtin_command(id: &str, label: &str, run: fn(&PluginContext)) -> PluginCommand {
+    PluginCommand {
+        id: id.to_string(),
+        label: label.to_string(),
+        description: String::new(),
+        action: CommandAction::Builtin(run),
+    }
 }
 
 struct WordCountPlugin;
 
 impl Plugin for WordCountPlugin {
-    fn name(&self) -> &'static str {
-        "Word Count"
+    fn info(&self) -> PluginInfo {
+        PluginInfo {
+            name: "Word Count".to_string(),
+            description: "Count words, lines and characters".to_string(),
+            version: "1.0".to_string(),
+        }
     }
 
     fn commands(&self) -> Vec<PluginCommand> {
-        vec![PluginCommand {
-            id: "word-count",
-            label: "Count Words",
-            run: count_words,
-        }]
+        vec![builtin_command("word-count", "Count Words", count_words)]
     }
 }
 
 struct TransformPlugin;
 
 impl Plugin for TransformPlugin {
-    fn name(&self) -> &'static str {
-        "Transform"
+    fn info(&self) -> PluginInfo {
+        PluginInfo {
+            name: "Transform".to_string(),
+            description: "Change the case of the selection".to_string(),
+            version: "1.0".to_string(),
+        }
     }
 
     fn commands(&self) -> Vec<PluginCommand> {
         vec![
-            PluginCommand {
-                id: "uppercase",
-                label: "Uppercase Selection",
-                run: uppercase_selection,
-            },
-            PluginCommand {
-                id: "lowercase",
-                label: "Lowercase Selection",
-                run: lowercase_selection,
-            },
+            builtin_command("uppercase", "Uppercase Selection", uppercase_selection),
+            builtin_command("lowercase", "Lowercase Selection", lowercase_selection),
+            builtin_command(
+                "open-selection-tab",
+                "Open Selection in New Tab",
+                open_selection_in_tab,
+            ),
         ]
     }
 }
@@ -292,6 +373,369 @@ fn uppercase_selection(context: &PluginContext) {
 
 fn lowercase_selection(context: &PluginContext) {
     transform_selection(context, str::to_lowercase);
+}
+
+fn open_selection_in_tab(context: &PluginContext) {
+    match context.selected_text() {
+        Some(text) if !text.is_empty() => context.open_in_new_tab(&text),
+        _ => context.notify("Nothing selected", "Select some text first."),
+    }
+}
+
+struct LineToolsPlugin;
+
+impl Plugin for LineToolsPlugin {
+    fn info(&self) -> PluginInfo {
+        PluginInfo {
+            name: "Line Tools".to_string(),
+            description: "Sort, reverse, deduplicate and clean lines".to_string(),
+            version: "1.0".to_string(),
+        }
+    }
+
+    fn commands(&self) -> Vec<PluginCommand> {
+        vec![
+            builtin_command("lines-sort", "Sort Lines", sort_lines),
+            builtin_command("lines-reverse", "Reverse Lines", reverse_lines),
+            builtin_command("lines-dedupe", "Remove Duplicate Lines", dedupe_lines),
+            builtin_command(
+                "lines-trim",
+                "Trim Trailing Whitespace",
+                trim_trailing_whitespace,
+            ),
+        ]
+    }
+}
+
+struct DataToolsPlugin;
+
+impl Plugin for DataToolsPlugin {
+    fn info(&self) -> PluginInfo {
+        PluginInfo {
+            name: "Data Tools".to_string(),
+            description: "Format JSON and encode or decode base64".to_string(),
+            version: "1.0".to_string(),
+        }
+    }
+
+    fn commands(&self) -> Vec<PluginCommand> {
+        vec![
+            builtin_command("data-json-pretty", "Format JSON", json_pretty),
+            builtin_command("data-json-minify", "Minify JSON", json_minify),
+            builtin_command("data-base64-encode", "Base64 Encode", base64_encode),
+            builtin_command("data-base64-decode", "Base64 Decode", base64_decode),
+        ]
+    }
+}
+
+struct InsertToolsPlugin;
+
+impl Plugin for InsertToolsPlugin {
+    fn info(&self) -> PluginInfo {
+        PluginInfo {
+            name: "Insert Tools".to_string(),
+            description: "Insert generated text at the cursor".to_string(),
+            version: "1.0".to_string(),
+        }
+    }
+
+    fn commands(&self) -> Vec<PluginCommand> {
+        vec![builtin_command(
+            "insert-timestamp",
+            "Insert Date and Time",
+            insert_timestamp,
+        )]
+    }
+}
+
+fn map_lines(text: &str, map: impl FnOnce(Vec<&str>) -> Vec<String>) -> String {
+    let trailing = text.ends_with('\n');
+    let lines = text.lines().collect();
+    let mut result = map(lines).join("\n");
+    if trailing {
+        result.push('\n');
+    }
+    result
+}
+
+fn sort_lines(context: &PluginContext) {
+    context.transform(|text| {
+        map_lines(text, |mut lines| {
+            lines.sort_unstable();
+            lines.into_iter().map(str::to_string).collect()
+        })
+    });
+}
+
+fn reverse_lines(context: &PluginContext) {
+    context.transform(|text| {
+        map_lines(text, |mut lines| {
+            lines.reverse();
+            lines.into_iter().map(str::to_string).collect()
+        })
+    });
+}
+
+fn dedupe_lines(context: &PluginContext) {
+    context.transform(|text| {
+        map_lines(text, |lines| {
+            let mut seen = std::collections::HashSet::new();
+            lines
+                .into_iter()
+                .filter(|line| seen.insert(line.to_string()))
+                .map(str::to_string)
+                .collect()
+        })
+    });
+}
+
+fn trim_trailing_whitespace(context: &PluginContext) {
+    context.transform(|text| {
+        map_lines(text, |lines| {
+            lines
+                .into_iter()
+                .map(|line| line.trim_end().to_string())
+                .collect()
+        })
+    });
+}
+
+fn json_pretty(context: &PluginContext) {
+    context.transform(
+        |text| match serde_json::from_str::<serde_json::Value>(text) {
+            Ok(value) => serde_json::to_string_pretty(&value).unwrap_or_else(|_| text.to_string()),
+            Err(error) => {
+                context.notify("Invalid JSON", &error.to_string());
+                text.to_string()
+            }
+        },
+    );
+}
+
+fn json_minify(context: &PluginContext) {
+    context.transform(
+        |text| match serde_json::from_str::<serde_json::Value>(text) {
+            Ok(value) => serde_json::to_string(&value).unwrap_or_else(|_| text.to_string()),
+            Err(error) => {
+                context.notify("Invalid JSON", &error.to_string());
+                text.to_string()
+            }
+        },
+    );
+}
+
+fn base64_encode(context: &PluginContext) {
+    context.transform(|text| STANDARD.encode(text.as_bytes()));
+}
+
+fn base64_decode(context: &PluginContext) {
+    context.transform(|text| match STANDARD.decode(text.trim()) {
+        Ok(bytes) => String::from_utf8_lossy(&bytes).into_owned(),
+        Err(error) => {
+            context.notify("Invalid base64", &error.to_string());
+            text.to_string()
+        }
+    });
+}
+
+fn insert_timestamp(context: &PluginContext) {
+    let timestamp = gtk::glib::DateTime::now_local()
+        .and_then(|date| date.format("%Y-%m-%d %H:%M:%S"))
+        .map(|text| text.to_string())
+        .unwrap_or_else(|_| "now".to_string());
+    context.insert_at_cursor(&timestamp);
+}
+
+#[derive(Deserialize)]
+struct ExternalPluginManifest {
+    name: String,
+    #[serde(default)]
+    description: String,
+    #[serde(default)]
+    version: String,
+    commands: Vec<ExternalCommandManifest>,
+}
+
+#[derive(Deserialize)]
+struct ExternalCommandManifest {
+    id: String,
+    label: String,
+    #[serde(default)]
+    description: String,
+    script: String,
+}
+
+struct ExternalPlugin {
+    info: PluginInfo,
+    commands: Vec<PluginCommand>,
+}
+
+impl Plugin for ExternalPlugin {
+    fn info(&self) -> PluginInfo {
+        self.info.clone()
+    }
+
+    fn commands(&self) -> Vec<PluginCommand> {
+        self.commands.clone()
+    }
+}
+
+#[derive(Clone, Debug)]
+struct ExternalResult {
+    text: Option<String>,
+    message: Option<String>,
+}
+
+fn plugin_slug(name: &str) -> String {
+    let slug: String = name
+        .to_lowercase()
+        .chars()
+        .map(|character| {
+            if character.is_ascii_alphanumeric() {
+                character
+            } else {
+                '-'
+            }
+        })
+        .collect();
+    slug.trim_matches('-').to_string()
+}
+
+fn load_external_plugin(manifest_path: &Path) -> Option<ExternalPlugin> {
+    let json = std::fs::read_to_string(manifest_path).ok()?;
+    let manifest: ExternalPluginManifest = serde_json::from_str(&json).ok()?;
+    let directory = manifest_path.parent()?;
+    let slug = plugin_slug(&manifest.name);
+
+    let mut commands = Vec::new();
+    for command in manifest.commands {
+        let script = directory.join(&command.script);
+        if !script.is_file() {
+            continue;
+        }
+        commands.push(PluginCommand {
+            id: format!("{slug}-{}", command.id),
+            label: command.label,
+            description: command.description,
+            action: CommandAction::External {
+                script,
+                command: command.id,
+            },
+        });
+    }
+
+    if commands.is_empty() {
+        return None;
+    }
+
+    Some(ExternalPlugin {
+        info: PluginInfo {
+            name: manifest.name,
+            description: manifest.description,
+            version: manifest.version,
+        },
+        commands,
+    })
+}
+
+fn load_external_plugins() -> Vec<Box<dyn Plugin>> {
+    let mut plugins: Vec<Box<dyn Plugin>> = Vec::new();
+
+    for root in data_roots() {
+        let directory = root.join("plugins");
+        let Ok(entries) = std::fs::read_dir(&directory) else {
+            continue;
+        };
+        for entry in entries.flatten() {
+            let path = entry.path();
+            let manifest_path = if path.is_dir() {
+                path.join("manifest.json")
+            } else if path.extension().and_then(|extension| extension.to_str()) == Some("json") {
+                path
+            } else {
+                continue;
+            };
+            if manifest_path.is_file()
+                && let Some(plugin) = load_external_plugin(&manifest_path)
+            {
+                plugins.push(Box::new(plugin));
+            }
+        }
+    }
+
+    plugins
+}
+
+fn load_plugins() -> Vec<Box<dyn Plugin>> {
+    let mut plugins: Vec<Box<dyn Plugin>> = vec![
+        Box::new(WordCountPlugin),
+        Box::new(TransformPlugin),
+        Box::new(LineToolsPlugin),
+        Box::new(DataToolsPlugin),
+        Box::new(InsertToolsPlugin),
+    ];
+    plugins.extend(load_external_plugins());
+    plugins
+}
+
+fn execute_external(script: &Path, payload: &serde_json::Value) -> Result<ExternalResult, String> {
+    use std::process::{Command, Stdio};
+    use std::time::{Duration, Instant};
+
+    let mut child = Command::new(script)
+        .stdin(Stdio::piped())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped())
+        .spawn()
+        .map_err(|error| format!("Could not start plugin {}: {error}", script.display()))?;
+
+    if let Some(mut stdin) = child.stdin.take() {
+        stdin
+            .write_all(payload.to_string().as_bytes())
+            .map_err(|error| format!("Could not send input to plugin: {error}"))?;
+    }
+
+    let started = Instant::now();
+    loop {
+        match child.try_wait().map_err(|error| error.to_string())? {
+            Some(_) => break,
+            None if started.elapsed() > Duration::from_secs(10) => {
+                let _ = child.kill();
+                let _ = child.wait();
+                return Err("Plugin timed out after 10 seconds".to_string());
+            }
+            None => std::thread::sleep(Duration::from_millis(25)),
+        }
+    }
+
+    let output = child
+        .wait_with_output()
+        .map_err(|error| error.to_string())?;
+    if !output.status.success() {
+        return Err(format!(
+            "Plugin exited with {}: {}",
+            output.status,
+            String::from_utf8_lossy(&output.stderr).trim()
+        ));
+    }
+
+    let parsed: serde_json::Value = serde_json::from_slice(&output.stdout)
+        .map_err(|error| format!("Plugin returned invalid JSON: {error}"))?;
+
+    if let Some(error) = parsed.get("error").and_then(|value| value.as_str()) {
+        return Err(error.to_string());
+    }
+
+    Ok(ExternalResult {
+        text: parsed
+            .get("text")
+            .and_then(|value| value.as_str())
+            .map(str::to_string),
+        message: parsed
+            .get("message")
+            .and_then(|value| value.as_str())
+            .map(str::to_string),
+    })
 }
 
 #[derive(Clone, Serialize, Deserialize)]
@@ -1202,6 +1646,33 @@ impl AppModel {
         }
     }
 
+    fn run_external_plugin(&self, script: &Path, command: &str, sender: &ComponentSender<Self>) {
+        let Some(document) = self.active_doc() else {
+            return;
+        };
+        let payload = serde_json::json!({
+            "command": command,
+            "path": document.path.as_ref(),
+            "text": document.text(),
+            "selection": document
+                .buffer
+                .selection_bounds()
+                .map(|(start, end)| [start.offset(), end.offset()]),
+        });
+
+        let script = script.to_path_buf();
+        let command = command.to_string();
+        let sender = sender.clone();
+
+        std::thread::spawn(move || {
+            let result = execute_external(&script, &payload);
+            sender.input(AppMsg::PluginResult {
+                command_id: command,
+                result,
+            });
+        });
+    }
+
     fn print_document(&self) {
         let Some(window) = self.window.clone() else {
             return;
@@ -1557,7 +2028,7 @@ impl SimpleComponent for AppModel {
             prefs_window: None,
             css_provider: None,
             autosave_source: None,
-            plugins: vec![Box::new(WordCountPlugin), Box::new(TransformPlugin)],
+            plugins: load_plugins(),
             languages: Vec::new(),
             language_dropdown: None,
             syncing_language: false,
@@ -2086,30 +2557,102 @@ impl SimpleComponent for AppModel {
                 }
             }
             AppMsg::RunPlugin(id) => {
-                let Some(document) = self.active_doc() else {
+                let Some(command) = self
+                    .plugins
+                    .iter()
+                    .flat_map(|plugin| plugin.commands())
+                    .find(|command| command.id == id)
+                else {
                     return;
                 };
-                let Some(window) = self.window.clone() else {
-                    return;
-                };
-                let context = PluginContext {
-                    buffer: &document.buffer,
-                    window: &window,
-                    path: document.path.as_deref(),
-                };
-                for plugin in &self.plugins {
-                    for command in plugin.commands() {
-                        if command.id == id {
-                            (command.run)(&context);
+
+                match command.action {
+                    CommandAction::Builtin(run) => {
+                        let Some(window) = self.window.clone() else {
                             return;
-                        }
+                        };
+                        let Some(document) = self.active_doc() else {
+                            return;
+                        };
+                        let context = PluginContext {
+                            buffer: &document.buffer,
+                            view: &document.view,
+                            window: &window,
+                            path: document.path.as_deref(),
+                            sender: &sender,
+                        };
+                        run(&context);
+                    }
+                    CommandAction::External { script, command } => {
+                        self.run_external_plugin(&script, &command, &sender);
                     }
                 }
             }
+            AppMsg::NewDocumentFromPlugin(text) => {
+                self.create_document(
+                    None,
+                    DecodedText {
+                        text,
+                        encoding: encoding_rs::UTF_8,
+                        bom: false,
+                        line_ending: LineEnding::Lf,
+                    },
+                    &sender,
+                );
+            }
+            AppMsg::PluginResult { command_id, result } => match result {
+                Ok(external) => {
+                    if let Some(text) = external.text
+                        && let Some(document) = self.active_doc()
+                    {
+                        document.buffer.set_text(&text);
+                    }
+                    if let Some(message) = external.message {
+                        let dialog = gtk::AlertDialog::builder()
+                            .message(format!("Plugin: {command_id}"))
+                            .detail(message)
+                            .build();
+                        dialog.show(self.window.as_ref());
+                    }
+                }
+                Err(error) => self.show_error(&error),
+            },
             AppMsg::About => {
+                let plugins = self
+                    .plugins
+                    .iter()
+                    .map(|plugin| {
+                        let info = plugin.info();
+                        let version = if info.version.is_empty() {
+                            String::new()
+                        } else {
+                            format!(" {}", info.version)
+                        };
+                        let commands = plugin
+                            .commands()
+                            .iter()
+                            .map(|command| {
+                                if command.description.is_empty() {
+                                    command.label.clone()
+                                } else {
+                                    format!("{} ({})", command.label, command.description)
+                                }
+                            })
+                            .collect::<Vec<_>>()
+                            .join(", ");
+                        format!(
+                            "- {}{version}: {}\n  {commands}",
+                            info.name, info.description
+                        )
+                    })
+                    .collect::<Vec<_>>()
+                    .join("\n");
+
                 let dialog = gtk::AlertDialog::builder()
                     .message("rustpad")
-                    .detail("A GTK4 + GtkSourceView text editor written in Rust with Relm4.")
+                    .detail(format!(
+                        "A GTK4 + GtkSourceView text editor written in Rust with Relm4.\n\nPlugins:\n{plugins}"
+                    ))
                     .build();
                 dialog.show(self.window.as_ref());
             }
@@ -2167,11 +2710,11 @@ fn build_menu(plugins: &[Box<dyn Plugin>]) -> gtk::gio::Menu {
         let submenu = gtk::gio::Menu::new();
         for command in plugin.commands() {
             submenu.append(
-                Some(command.label),
+                Some(&command.label),
                 Some(&format!("win.plugin-{}", command.id)),
             );
         }
-        tools.append_submenu(Some(plugin.name()), &submenu);
+        tools.append_submenu(Some(&plugin.info().name), &submenu);
     }
     menu.append_submenu(Some("Tools"), &tools);
 
@@ -2331,6 +2874,7 @@ fn main() {
                 .scheme_ids()
                 .len()
         );
+        println!("external plugins: {}", load_external_plugins().len());
         return;
     }
 
@@ -2390,5 +2934,43 @@ mod tests {
         assert_eq!(parsed.recent, state.recent);
         assert_eq!(parsed.session, state.session);
         assert_eq!(parsed.active, state.active);
+    }
+
+    #[test]
+    fn loads_external_plugin_manifest() {
+        let directory =
+            std::env::temp_dir().join(format!("rustpad-manifest-{}", std::process::id()));
+        std::fs::create_dir_all(&directory).unwrap();
+        std::fs::write(directory.join("command.sh"), "#!/bin/sh\n").unwrap();
+        std::fs::write(
+            directory.join("manifest.json"),
+            r#"{ "name": "Demo Plugin", "commands": [ { "id": "go", "label": "Go", "script": "command.sh" } ] }"#,
+        )
+        .unwrap();
+
+        let plugin =
+            load_external_plugin(&directory.join("manifest.json")).expect("manifest should load");
+        assert_eq!(plugin.info().name, "Demo Plugin");
+        let commands = plugin.commands();
+        assert_eq!(commands.len(), 1);
+        assert_eq!(commands[0].id, "demo-plugin-go");
+
+        std::fs::remove_dir_all(&directory).unwrap();
+    }
+
+    #[test]
+    fn executes_external_plugin_protocol() {
+        use std::os::unix::fs::PermissionsExt;
+
+        let directory = std::env::temp_dir().join(format!("rustpad-plugin-{}", std::process::id()));
+        std::fs::create_dir_all(&directory).unwrap();
+        let script = directory.join("echo.sh");
+        std::fs::write(&script, "#!/bin/sh\nprintf '{\"message\":\"ok\"}'\n").unwrap();
+        std::fs::set_permissions(&script, std::fs::Permissions::from_mode(0o755)).unwrap();
+
+        let result = execute_external(&script, &serde_json::json!({ "text": "hi" })).unwrap();
+        assert_eq!(result.message.as_deref(), Some("ok"));
+
+        std::fs::remove_dir_all(&directory).unwrap();
     }
 }
