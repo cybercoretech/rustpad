@@ -31,6 +31,17 @@ Bundled built-ins:
 | Line Tools | Sort Lines, Reverse Lines, Remove Duplicate Lines, Trim Trailing Whitespace |
 | Data Tools | Format JSON, Minify JSON, Base64 Encode, Base64 Decode |
 | Insert Tools | Insert Date and Time |
+| Case Tools | snake_case, kebab-case, camelCase, PascalCase, Title Case |
+| Text Tools | Remove Blank Lines, Collapse Spaces, Strip HTML Tags, URL Encode / Decode, HTML Escape / Unescape, Extract URLs / Emails |
+| Number Tools | Sum Numbers, Increment Numbers, Decrement Numbers |
+| Code Tools | Toggle // Comment, Duplicate Line, Delete Line, Join Lines, Indent, Unindent |
+| Generators | Insert UUID, Insert Lorem Ipsum |
+| Markdown Tools | Toggle Checkbox, Wrap in Code Fence |
+| Path Tools | Insert File Path, Insert File Name |
+
+### Enabling and disabling
+
+Open **Preferences > Plugins** for a checklist of every discovered plugin (the same pattern gedit and Xed use). Unchecking a plugin removes its submenu from **Tools** immediately; the choice is stored in `state.json` under `disabled_plugins`. External plugins appear in the same checklist.
 
 ## External script plugins
 

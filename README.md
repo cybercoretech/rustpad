@@ -32,8 +32,9 @@ rustpad is a small, hackable editor: tabbed documents, syntax highlighting, colo
 
 ### 🧩 Plugins
 Two plugin layers:
-- **Built-in Rust plugins** (compile-time): Word Count, Transform, Line Tools, Data Tools, Insert Tools.
+- **Built-in Rust plugins** (compile-time): 12 plugins covering word counts, case conversion, line and text cleanup, JSON/base64, numbers, code helpers, generators, Markdown, paths and more.
 - **External script plugins** (runtime): JSON manifests plus executables loaded from your data directory. See [`docs/plugins.md`](docs/plugins.md).
+- Every plugin can be enabled or disabled from the **Plugins** checklist in Preferences.
 
 ## 🖥️ Tech stack
 
@@ -80,7 +81,11 @@ Expected output:
 ```
 languages: 183
 schemes: 48
+external plugins: 0
+plugins total: 12
 ```
+
+`external plugins` depends on what you have installed; `plugins total` includes the external ones.
 
 Lookup order: `$XDG_DATA_HOME/rustpad`, then `/usr/share/rustpad`, then the
 repository's `data/` directory in development builds. See
@@ -194,6 +199,15 @@ Bundled built-ins:
 | Line Tools | Sort, Reverse, Deduplicate, Trim Trailing Whitespace |
 | Data Tools | Format / Minify JSON, Base64 Encode / Decode |
 | Insert Tools | Insert Date and Time |
+| Case Tools | snake_case, kebab-case, camelCase, PascalCase, Title Case |
+| Text Tools | Remove Blank Lines, Collapse Spaces, Strip HTML, URL Encode / Decode, HTML Escape / Unescape, Extract URLs / Emails |
+| Number Tools | Sum, Increment, Decrement Numbers |
+| Code Tools | Toggle // Comment, Duplicate / Delete Line, Join Lines, Indent / Unindent |
+| Generators | Insert UUID, Insert Lorem Ipsum |
+| Markdown Tools | Toggle Checkbox, Wrap in Code Fence |
+| Path Tools | Insert File Path, Insert File Name |
+
+Enable or disable any plugin from **Preferences > Plugins**; the Tools menu updates immediately and the choice is saved.
 
 ### External script plugins
 
