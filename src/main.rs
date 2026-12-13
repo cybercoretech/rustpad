@@ -557,6 +557,7 @@ impl AppModel {
         if let Some(notebook) = &self.notebook {
             let page = notebook.append_page(&document.scrolled, Some(&tab_box));
             notebook.set_current_page(Some(page));
+            document.view.grab_focus();
         }
 
         self.docs.push(document);
@@ -674,11 +675,7 @@ impl AppModel {
 
                 match self.pending_after_save.take() {
                     Some(AfterSave::CloseTab(close_id)) => self.remove_document(close_id),
-                    Some(AfterSave::Quit) => {
-                        if let Some(window) = &self.window {
-                            window.close();
-                        }
-                    }
+                    Some(AfterSave::Quit) => self.close_window_soon(),
                     None => {}
                 }
             }
@@ -773,6 +770,12 @@ impl AppModel {
         );
     }
 
+    fn close_window_soon(&self) {
+        if let Some(window) = self.window.clone() {
+            gtk::glib::idle_add_local_once(move || window.close());
+        }
+    }
+
     fn show_error(&self, message: &str) {
         let dialog = gtk::AlertDialog::builder()
             .message("rustpad could not complete that action")
@@ -811,6 +814,7 @@ impl AppModel {
             ])
             .cancel_button(0)
             .default_button(0)
+            .modal(true)
             .build();
 
         let sender = sender.clone();
@@ -846,6 +850,7 @@ impl AppModel {
             .buttons(["Cancel", "Discard", "Save"])
             .cancel_button(0)
             .default_button(0)
+            .modal(true)
             .build();
 
         let sender = sender.clone();
@@ -1811,9 +1816,7 @@ impl SimpleComponent for AppModel {
             AppMsg::QuitRequested => self.confirm_quit(&sender),
             AppMsg::DiscardAllAndClose => {
                 self.dirty.set(false);
-                if let Some(window) = &self.window {
-                    window.close();
-                }
+                self.close_window_soon();
             }
             AppMsg::SaveAllAndClose => {
                 if self
