@@ -1,0 +1,848 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>rustpad - a text editor that thinks in Rust</title>
+  <meta name="description" content="rustpad is a fast, native text editor written in Rust with GTK4 and GtkSourceView. 183 languages, 48 color schemes, 12 built-in plugins and external script plugins.">
+  <meta name="theme-color" content="#0a0a0d">
+  <meta name="color-scheme" content="dark">
+  <link rel="canonical" href="https://cybercoretech.github.io/rustpad/">
+
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="rustpad - a text editor that thinks in Rust">
+  <meta property="og:description" content="Native GTK4 text editor with 183 languages, 48 themes and a hackable plugin system.">
+  <meta property="og:url" content="https://cybercoretech.github.io/rustpad/">
+  <meta property="og:image" content="https://cybercoretech.github.io/rustpad/assets/og-card.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="rustpad - a text editor that thinks in Rust">
+  <meta name="twitter:description" content="Native GTK4 text editor with 183 languages, 48 themes and a hackable plugin system.">
+  <meta name="twitter:image" content="https://cybercoretech.github.io/rustpad/assets/og-card.png">
+
+  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+  <link rel="icon" href="assets/favicon.svg" sizes="any">
+  <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
+  <link rel="manifest" href="manifest.webmanifest">
+
+  <link rel="preconnect" href="https://cybercoretech.github.io">
+  <link rel="stylesheet" href="https://cybercoretech.github.io/kit/chooser.css">
+
+  <script>
+    window.SITE = { siteLabel: "rustpad" };
+  </script>
+
+  <style>
+    /* ---------- tokens ---------- */
+    :root {
+      --bg: #0a0a0d;
+      --panel: #12121a;
+      --panel-2: #1a1a24;
+      --line: #262633;
+      --white: #e8e3dc;
+      --muted: #8b8598;
+      --acid: #b6f36a;
+      --pink: #fd3e6a;
+      --purple: #bc13fe;
+      --cyan: #7df9ff;
+      --orange: #f74c00;
+      --red: #ff5c5c;
+
+      --rust: var(--orange);
+      --rust-soft: #ff8a4c;
+      --mono: "JetBrains Mono", "Fira Code", ui-monospace, SFMono-Regular, Menlo, monospace;
+      --prose: Inter, system-ui, -apple-system, "Segoe UI", sans-serif;
+      --wrap: 1180px;
+      --gutter: clamp(16px, 4vw, 40px);
+      --radius: 4px;
+      --header-h: 62px;
+      color-scheme: dark;
+    }
+
+    /* ---------- reset ---------- */
+    *, *::before, *::after { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    @media (prefers-reduced-motion: reduce) {
+      html { scroll-behavior: auto; }
+      *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; }
+    }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--white);
+      font: 15px/1.6 var(--prose);
+      overflow-x: clip;
+      position: relative;
+    }
+    body::before {
+      content: "";
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      background-image:
+        linear-gradient(var(--line) 1px, transparent 1px),
+        linear-gradient(90deg, var(--line) 1px, transparent 1px);
+      background-size: 48px 48px;
+      opacity: .16;
+      mask-image: radial-gradient(ellipse at 50% 0%, #000 0%, transparent 72%);
+      z-index: 0;
+    }
+    main, header, footer { position: relative; z-index: 1; }
+    a { color: var(--cyan); text-decoration-thickness: 1px; text-underline-offset: 3px; }
+    a:hover { color: var(--white); }
+    :focus-visible { outline: 2px solid var(--cyan); outline-offset: 3px; }
+    img, svg { max-width: 100%; }
+    h1, h2, h3, p { margin: 0; }
+    h1, h2, h3 { text-wrap: balance; }
+    pre, code { font-family: var(--mono); }
+    .skip {
+      position: absolute; left: 8px; top: -48px; z-index: 100;
+      background: var(--panel); color: var(--white);
+      padding: 8px 12px; border: 1px solid var(--cyan);
+      transition: top .15s ease;
+    }
+    .skip:focus { top: 8px; }
+    .sr-only {
+      position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+      overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0;
+    }
+
+    /* ---------- shared ---------- */
+    .wrap { width: min(100% - var(--gutter) * 2, var(--wrap)); margin-inline: auto; }
+    .mono { font-family: var(--mono); }
+    .kicker {
+      display: flex; align-items: center; gap: 10px;
+      font: 600 12px/1 var(--mono);
+      letter-spacing: .12em; text-transform: uppercase;
+      color: var(--muted);
+    }
+    .kicker::before {
+      content: ""; width: 26px; height: 1px; background: var(--rust);
+    }
+    .section { padding: clamp(56px, 8vw, 104px) 0; border-top: 1px solid var(--line); }
+    .section-head { display: grid; gap: 14px; margin-bottom: 34px; }
+    .section-head h2 {
+      font: 700 clamp(26px, 4vw, 40px)/1.1 var(--mono);
+      letter-spacing: -.02em;
+    }
+    .section-head p { max-width: 62ch; color: var(--muted); }
+
+    .button {
+      display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+      min-height: 44px; padding: 10px 18px;
+      border: 1px solid var(--line); border-radius: var(--radius);
+      background: var(--panel); color: var(--white);
+      font: 600 13px/1 var(--mono); letter-spacing: .03em;
+      text-decoration: none; cursor: pointer;
+      transition: transform .15s ease, border-color .15s ease, background .15s ease;
+    }
+    .button:hover { transform: translateY(-1px); border-color: var(--muted); color: var(--white); }
+    .button.primary { background: var(--rust); border-color: var(--rust); color: #160a05; }
+    .button.primary:hover { background: var(--rust-soft); border-color: var(--rust-soft); }
+    .button.ghost { background: transparent; }
+    .button svg { width: 16px; height: 16px; flex: none; }
+
+    .chip {
+      display: inline-flex; align-items: center; gap: 6px;
+      padding: 4px 9px; border: 1px solid var(--line);
+      border-radius: 999px; background: var(--panel);
+      font: 500 11px/1.4 var(--mono); color: var(--muted);
+    }
+    .chip.ok { color: var(--acid); border-color: color-mix(in oklab, var(--acid), transparent 65%); }
+    .chip.rust { color: var(--rust-soft); border-color: color-mix(in oklab, var(--rust), transparent 60%); }
+
+    /* ---------- scrollbars ---------- */
+    * { scrollbar-width: thin; scrollbar-color: var(--line) transparent; }
+    ::-webkit-scrollbar { width: 10px; height: 10px; }
+    ::-webkit-scrollbar-thumb { background: var(--line); border: 2px solid var(--bg); border-radius: 8px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+
+    /* ---------- header ---------- */
+    .site-head {
+      border-bottom: 1px solid var(--line);
+      background: color-mix(in oklab, var(--bg), transparent 15%);
+      backdrop-filter: blur(10px);
+    }
+    .head-row {
+      min-height: var(--header-h);
+      display: flex; flex-wrap: wrap; align-items: center; gap: 10px 18px;
+      padding-block: 10px;
+    }
+    .brand {
+      display: inline-flex; align-items: center; gap: 10px;
+      color: var(--white); text-decoration: none;
+      font: 700 17px/1 var(--mono); letter-spacing: -.02em;
+    }
+    .brand svg { width: 26px; height: 26px; }
+    .brand .cursor {
+      display: inline-block; width: 9px; height: 17px; margin-left: 1px;
+      background: var(--rust); animation: blink 1.2s steps(1) infinite;
+    }
+    @keyframes blink { 50% { opacity: 0; } }
+
+    .nav { display: none; align-items: center; gap: 22px; }
+    .nav a {
+      color: var(--muted); text-decoration: none;
+      font: 500 12px/1 var(--mono); letter-spacing: .06em; text-transform: uppercase;
+    }
+    .nav a:hover { color: var(--white); }
+
+    .head-actions { margin-left: auto; display: flex; align-items: center; gap: 10px; }
+    .head-actions .icon-link {
+      display: inline-flex; align-items: center; justify-content: center;
+      width: 34px; height: 34px; color: var(--muted); border: 1px solid transparent;
+    }
+    .head-actions .icon-link:hover { color: var(--white); border-color: var(--line); }
+    .head-actions .icon-link svg { width: 18px; height: 18px; }
+    .master-docs {
+      display: none; color: var(--muted); text-decoration: none;
+      font: 600 11px/1 var(--mono); letter-spacing: .08em;
+    }
+    .master-docs:hover { color: var(--white); }
+
+    .menu-button {
+      display: inline-flex; align-items: center; justify-content: center;
+      width: 34px; height: 34px; background: var(--panel);
+      border: 1px solid var(--line); color: var(--white); cursor: pointer;
+    }
+    .menu-button svg { width: 18px; height: 18px; }
+
+    cybercore-theme-chooser { display: inline-flex; }
+
+    .drawer {
+      display: none; padding: 8px 0 18px;
+      border-top: 1px solid var(--line);
+    }
+    .drawer.open { display: grid; gap: 2px; }
+    .drawer a {
+      padding: 12px 4px; color: var(--white); text-decoration: none;
+      font: 600 13px/1 var(--mono); letter-spacing: .05em; text-transform: uppercase;
+      border-bottom: 1px solid var(--line);
+    }
+
+    /* ---------- hero ---------- */
+    .hero { padding: clamp(40px, 7vw, 84px) 0 clamp(44px, 7vw, 80px); }
+    .hero-grid { display: grid; gap: clamp(28px, 5vw, 56px); align-items: center; }
+    .eyebrow {
+      display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center;
+      color: var(--muted); font: 500 11px/1.4 var(--mono); letter-spacing: .08em;
+      text-transform: uppercase;
+    }
+    .eyebrow .dot { color: var(--rust); }
+    .hero h1 {
+      margin: 18px 0 16px;
+      font: 700 clamp(38px, 8vw, 70px)/0.98 var(--mono);
+      letter-spacing: -.045em;
+    }
+    .hero h1 .accent { color: var(--rust); }
+    .hero .lede { max-width: 54ch; color: var(--muted); font-size: clamp(15px, 2vw, 17px); }
+    .cta-row { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 26px; }
+
+    .window {
+      border: 1px solid var(--line); background: var(--panel);
+      box-shadow: 0 24px 70px rgb(0 0 0 / .45);
+      min-width: 0;
+    }
+    .window-bar {
+      display: flex; align-items: center; gap: 8px;
+      padding: 9px 10px; border-bottom: 1px solid var(--line);
+      background: var(--panel-2);
+    }
+    .traffic { display: flex; gap: 6px; margin-right: 4px; }
+    .traffic i { width: 9px; height: 9px; border-radius: 50%; display: block; }
+    .traffic i:nth-child(1) { background: var(--rust); }
+    .traffic i:nth-child(2) { background: var(--acid); }
+    .traffic i:nth-child(3) { background: var(--cyan); }
+    .tabs { display: flex; gap: 2px; overflow-x: auto; min-width: 0; }
+    .tab {
+      border: 0; background: transparent; color: var(--muted);
+      min-height: 28px; padding: 6px 10px; cursor: pointer;
+      font: 500 11px/1 var(--mono); white-space: nowrap;
+    }
+    .tab[aria-selected="true"] { color: var(--white); background: var(--panel); border-bottom: 1px solid var(--rust); }
+    .tab:hover { color: var(--white); }
+    .window-body { min-width: 0; }
+    .code {
+      margin: 0; padding: 16px 14px 20px; overflow: auto;
+      font-size: 12px; line-height: 1.75; min-height: 268px;
+      color: var(--white); tab-size: 4;
+    }
+    .code .ln { color: color-mix(in oklab, var(--muted), transparent 35%); user-select: none; display: inline-block; width: 2.2em; }
+    .kw { color: var(--purple); }
+    .ty { color: var(--cyan); }
+    .fn { color: var(--acid); }
+    .str { color: var(--pink); }
+    .cm { color: var(--muted); font-style: italic; }
+    .num { color: var(--rust-soft); }
+    .status {
+      display: flex; flex-wrap: wrap; gap: 6px 14px; align-items: center;
+      padding: 7px 12px; border-top: 1px solid var(--line);
+      background: var(--panel-2);
+      font: 500 11px/1.4 var(--mono); color: var(--muted);
+    }
+    .status .right { margin-left: auto; display: flex; gap: 14px; }
+
+    /* ---------- stats ---------- */
+    .stats { border-block: 1px solid var(--line); background: var(--panel); }
+    .stats-grid {
+      display: grid; grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 1px; background: var(--line);
+    }
+    .stat { background: var(--panel); padding: 18px; min-width: 0; }
+    .stat strong { display: block; font: 700 clamp(22px, 4vw, 30px)/1 var(--mono); color: var(--white); }
+    .stat span { display: block; margin-top: 6px; color: var(--muted); font: 500 11px/1.4 var(--mono); letter-spacing: .06em; text-transform: uppercase; }
+
+    /* ---------- feature grid ---------- */
+    .bento { display: grid; gap: 14px; }
+    .card {
+      border: 1px solid var(--line); background: var(--panel);
+      padding: 20px; min-width: 0;
+      transition: border-color .15s ease, transform .15s ease;
+    }
+    .card:hover { border-color: color-mix(in oklab, var(--muted), transparent 40%); transform: translateY(-2px); }
+    .card .icon { width: 22px; height: 22px; color: var(--rust); margin-bottom: 14px; }
+    .card h3 { font: 700 15px/1.3 var(--mono); margin-bottom: 8px; }
+    .card p { color: var(--muted); font-size: 13.5px; }
+    .card.featured { grid-column: 1 / -1; position: relative; overflow: hidden; }
+    .card.featured::after {
+      content: "fn main()"; position: absolute; right: 12px; bottom: -8px;
+      font: 700 54px/1 var(--mono); color: var(--white); opacity: .04; pointer-events: none;
+    }
+
+    /* ---------- plugins ---------- */
+    .two-col { display: grid; gap: 18px; }
+    .panel {
+      border: 1px solid var(--line); background: var(--panel); min-width: 0;
+    }
+    .panel-head {
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+      padding: 12px 14px; border-bottom: 1px solid var(--line);
+      font: 600 11px/1 var(--mono); letter-spacing: .08em; text-transform: uppercase; color: var(--muted);
+    }
+    .panel-body { padding: 12px 14px; }
+    .plugin-row {
+      display: flex; align-items: center; gap: 10px;
+      padding: 8px 0; border-bottom: 1px dashed var(--line);
+      font: 500 12.5px/1.4 var(--mono);
+    }
+    .plugin-row:last-child { border-bottom: 0; }
+    .check {
+      width: 15px; height: 15px; flex: none; border: 1px solid var(--muted);
+      display: inline-grid; place-items: center; color: var(--bg); background: transparent;
+    }
+    .check.on { background: var(--acid); border-color: var(--acid); }
+    .check svg { width: 11px; height: 11px; }
+    .plugin-row .count { margin-left: auto; color: var(--muted); font-size: 11px; }
+    .plugin-row .off { color: var(--muted); text-decoration: line-through; }
+
+    details.group { border-bottom: 1px solid var(--line); }
+    details.group:last-child { border-bottom: 0; }
+    details.group summary {
+      list-style: none; cursor: pointer; padding: 9px 0;
+      display: flex; align-items: center; gap: 8px;
+      font: 600 12.5px/1.4 var(--mono);
+    }
+    details.group summary::-webkit-details-marker { display: none; }
+    details.group summary::before { content: "+"; color: var(--rust); width: 12px; }
+    details.group[open] summary::before { content: "-"; }
+    details.group ul { margin: 0 0 10px 20px; padding: 0; color: var(--muted); font: 400 12px/1.9 var(--mono); }
+    details.group .tag { margin-left: auto; color: var(--muted); font-size: 11px; }
+
+    /* ---------- themes ---------- */
+    .swatches { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; }
+    .swatch {
+      display: inline-flex; align-items: center; gap: 8px;
+      min-height: 34px; padding: 6px 10px;
+      border: 1px solid var(--line); background: var(--panel); color: var(--white);
+      font: 500 11.5px/1 var(--mono); cursor: pointer;
+    }
+    .swatch i { width: 12px; height: 12px; border-radius: 2px; display: block; background: var(--c); }
+    .swatch[aria-pressed="true"] { border-color: var(--rust); }
+    .theme-preview {
+      border: 1px solid var(--line); background: var(--tp-bg, var(--panel));
+      color: var(--tp-fg, var(--white)); padding: 16px; overflow: auto;
+      font: 12px/1.8 var(--mono); transition: background .2s ease, color .2s ease;
+    }
+    .theme-preview .kw { color: var(--tp-kw, var(--purple)); }
+    .theme-preview .ty { color: var(--tp-ty, var(--cyan)); }
+    .theme-preview .fn { color: var(--tp-fn, var(--acid)); }
+    .theme-preview .str { color: var(--tp-str, var(--pink)); }
+    .theme-preview .cm { color: var(--tp-cm, var(--muted)); }
+
+    /* ---------- install ---------- */
+    .install-grid { display: grid; gap: 14px; }
+    .command {
+      border: 1px solid var(--line); background: var(--panel); min-width: 0;
+    }
+    .command-head {
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      padding: 8px 12px; border-bottom: 1px solid var(--line);
+      color: var(--muted); font: 600 11px/1 var(--mono); letter-spacing: .08em; text-transform: uppercase;
+    }
+    .command pre {
+      margin: 0; padding: 14px 12px; overflow-x: auto;
+      font-size: 12.5px; line-height: 1.8; color: var(--white);
+    }
+    .command .prompt { color: var(--rust); user-select: none; }
+    .copy {
+      display: inline-flex; align-items: center; gap: 5px;
+      border: 1px solid var(--line); background: transparent; color: var(--muted);
+      min-height: 26px; padding: 3px 8px; cursor: pointer;
+      font: 500 11px/1 var(--mono);
+    }
+    .copy:hover { color: var(--white); border-color: var(--muted); }
+    .copy svg { width: 12px; height: 12px; }
+
+    /* ---------- architecture ---------- */
+    .modules { display: grid; gap: 12px; }
+    .module { border-left: 2px solid var(--rust); padding: 12px 14px; background: var(--panel); }
+    .module code { color: var(--cyan); font-size: 13px; }
+    .module p { color: var(--muted); font-size: 13px; margin-top: 4px; }
+    .stack-line {
+      display: flex; flex-wrap: wrap; gap: 8px; margin-top: 18px;
+    }
+
+    /* ---------- contact + footer ---------- */
+    .cc-contact-band { border-top: 1px solid var(--line); padding: clamp(40px, 6vw, 72px) 0; }
+    footer.site-foot {
+      border-top: 1px solid var(--line);
+      padding: 22px 0 34px;
+      color: var(--muted); font: 500 11px/1.7 var(--mono);
+    }
+    .foot-row { display: flex; flex-wrap: wrap; gap: 8px 22px; align-items: center; justify-content: space-between; }
+    .foot-row a { color: var(--muted); }
+    .foot-row a:hover { color: var(--white); }
+
+    /* ---------- responsive ---------- */
+    @media (max-width: 1024px), (pointer: coarse) {
+      .nav a, .master-docs, .foot-row a { display: inline-flex; align-items: center; min-height: 24px; }
+    }
+    @media (min-width: 640px) {
+      .stats-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+      .bento { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .install-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .modules { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+    @media (min-width: 860px) {
+      .nav { display: flex; }
+      .master-docs { display: inline; }
+      .menu-button { display: none; }
+      .drawer { display: none !important; }
+      .hero-grid { grid-template-columns: minmax(0, 0.92fr) minmax(0, 1.08fr); }
+      .two-col { grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr); }
+      .bento { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+      .card.featured { grid-column: span 2; }
+      .install-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+      .modules { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+    }
+  </style>
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+    <symbol id="i-gear" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="1.6" d="M12 8.5a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7Zm8.5 3.5c0 .6-.05 1.2-.15 1.75l2 1.55-2 3.45-2.35-.95c-.9.75-1.95 1.3-3.1 1.6L14.5 22h-4l-.4-2.6a9 9 0 0 1-3.1-1.6l-2.35.95-2-3.45 2-1.55A8.7 8.7 0 0 1 4.5 12c0-.6.05-1.2.15-1.75l-2-1.55 2-3.45 2.35.95c.9-.75 1.95-1.3 3.1-1.6L10.5 2h4l.4 2.6a9 9 0 0 1 3.1 1.6l2.35-.95 2 3.45-2 1.55c.1.55.15 1.15.15 1.75Z"/></symbol>
+    <symbol id="i-plug" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="square" d="M9 3v5m6-5v5M7 8h10v3a5 5 0 0 1-5 5v5m-3 0h6"/></symbol>
+    <symbol id="i-palette" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="1.6" d="M12 3a9 9 0 1 0 0 18c1.4 0 2-.9 2-1.8 0-1.5-1.6-1.7-1.6-3.1 0-1 .9-1.8 2-1.8H16a5 5 0 0 0 5-5c0-3.6-3.8-6.3-9-6.3Zm-5 9.5a1.2 1.2 0 1 1 0-2.4 1.2 1.2 0 0 1 0 2.4Zm2.5-4a1.2 1.2 0 1 1 0-2.4 1.2 1.2 0 0 1 0 2.4Zm5 0a1.2 1.2 0 1 1 0-2.4 1.2 1.2 0 0 1 0 2.4Zm2.5 4a1.2 1.2 0 1 1 0-2.4 1.2 1.2 0 0 1 0 2.4Z"/></symbol>
+    <symbol id="i-code" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="square" d="m8 6-6 6 6 6m8-12 6 6-6 6M14 4l-4 16"/></symbol>
+    <symbol id="i-save" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="1.6" d="M5 3h11l3 3v15H5V3Zm4 0v6h6V3M8 21v-6h8v6"/></symbol>
+    <symbol id="i-search" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="1.6" d="M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14Zm5 12 5 5"/></symbol>
+    <symbol id="i-sun" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="1.6" d="M12 7a5 5 0 1 0 0 10 5 5 0 0 0 0-10Zm0-5v3m0 14v3M2 12h3m14 0h3M5 5l2 2m10 10 2 2M5 19l2-2M17 7l2-2"/></symbol>
+    <symbol id="i-download" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="square" d="M12 3v12m0 0-4-4m4 4 4-4M4 19h16"/></symbol>
+    <symbol id="i-copy" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="1.6" d="M8 8h12v13H8V8Zm-4 8H2V2h13v2"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="square" d="m4 12 5 5L20 6"/></symbol>
+    <symbol id="i-menu" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="1.8" d="M3 6h18M3 12h18M3 18h18"/></symbol>
+    <symbol id="i-github" viewBox="0 0 24 24"><path fill="currentColor" d="M12 .8A11.2 11.2 0 0 0 .8 12c0 4.9 3.2 9.1 7.6 10.6.6.1.8-.2.8-.5v-2c-3.1.7-3.8-1.3-3.8-1.3-.5-1.3-1.2-1.6-1.2-1.6-1-.7.1-.7.1-.7 1.1.1 1.7 1.1 1.7 1.1 1 1.7 2.6 1.2 3.2.9.1-.7.4-1.2.7-1.5-2.5-.3-5.1-1.2-5.1-5.5 0-1.2.4-2.2 1.1-3-.1-.3-.5-1.4.1-2.9 0 0 .9-.3 3 1.1a10.4 10.4 0 0 1 5.5 0c2.1-1.4 3-1.1 3-1.1.6 1.5.2 2.6.1 2.9.7.8 1.1 1.8 1.1 3 0 4.3-2.6 5.2-5.1 5.5.4.4.8 1.1.8 2.2v3.2c0 .3.2.6.8.5A11.2 11.2 0 0 0 23.2 12 11.2 11.2 0 0 0 12 .8Z"/></symbol>
+    <symbol id="i-arrow" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="square" d="M5 12h14m-6-6 6 6-6 6"/></symbol>
+  </svg>
+
+  <header class="site-head">
+    <div class="wrap">
+      <div class="head-row">
+        <a class="brand" href="#top" aria-label="rustpad home">
+          <svg viewBox="0 0 32 32" aria-hidden="true"><rect x="1" y="1" width="30" height="30" rx="7" fill="#f74c00"/><path d="M8 6h11l5 5v15H8z" fill="#fffaf3"/><path d="M19 6l5 5h-5z" fill="#d5bda0"/><circle cx="22" cy="22" r="6" fill="#b7410e"/><circle cx="22" cy="22" r="2" fill="#fffaf3"/></svg>
+          rustpad<span class="cursor" aria-hidden="true"></span>
+        </a>
+
+        <nav class="nav" aria-label="Primary">
+          <a href="#features">Features</a>
+          <a href="#plugins">Plugins</a>
+          <a href="#themes">Themes</a>
+          <a href="#install">Install</a>
+          <a href="#architecture">Architecture</a>
+        </nav>
+
+        <div class="head-actions">
+          <a class="master-docs" href="https://cybercoretech.github.io/" target="_blank" rel="noopener">MASTER DOCS <span aria-hidden="true">&#8599;</span><span class="sr-only"> (opens in a new tab)</span></a>
+          <a class="icon-link" href="https://github.com/cybercoretech/rustpad" target="_blank" rel="noopener" aria-label="rustpad on GitHub (opens in a new tab)">
+            <svg aria-hidden="true"><use href="#i-github"/></svg>
+          </a>
+          <cybercore-theme-chooser compact match=".nav a"></cybercore-theme-chooser>
+          <button class="menu-button" id="menu-button" aria-expanded="false" aria-controls="drawer" aria-label="Open menu">
+            <svg aria-hidden="true"><use href="#i-menu"/></svg>
+          </button>
+        </div>
+      </div>
+
+      <div class="drawer" id="drawer">
+        <a href="#features">Features</a>
+        <a href="#plugins">Plugins</a>
+        <a href="#themes">Themes</a>
+        <a href="#install">Install</a>
+        <a href="#architecture">Architecture</a>
+        <a href="https://cybercoretech.github.io/" target="_blank" rel="noopener">Master docs <span aria-hidden="true">&#8599;</span></a>
+      </div>
+    </div>
+  </header>
+
+  <main id="main">
+    <a id="top"></a>
+
+    <section class="hero" aria-labelledby="hero-title">
+      <div class="wrap hero-grid">
+        <div>
+          <p class="eyebrow"><span>cybercore / rustpad</span><span class="dot">.</span><span>v0.1.0</span><span class="dot">.</span><span>GTK4</span><span class="dot">.</span><span>GPL-2.0-or-later</span></p>
+          <h1 id="hero-title">A text editor<br>that thinks in <span class="accent">Rust.</span></h1>
+          <p class="lede">Native GTK4, GtkSourceView syntax highlighting, 183 languages, 48 colour schemes, and a plugin system you can actually read. No Electron, no telemetry, no surprises.</p>
+          <div class="cta-row">
+            <a class="button primary" href="#install"><svg aria-hidden="true"><use href="#i-download"/></svg> Install</a>
+            <a class="button ghost" href="https://github.com/cybercoretech/rustpad" target="_blank" rel="noopener"><svg aria-hidden="true"><use href="#i-github"/></svg> View source <span aria-hidden="true">&#8599;</span></a>
+          </div>
+        </div>
+
+        <div class="window">
+          <div class="window-bar">
+            <div class="traffic" aria-hidden="true"><i></i><i></i><i></i></div>
+            <div class="tabs" role="tablist" aria-label="Editor demo">
+              <button class="tab" role="tab" id="tab-demo" aria-controls="panel-demo" aria-selected="true" data-panel="demo">demo.rs</button>
+              <button class="tab" role="tab" id="tab-plugins" aria-controls="panel-plugins" aria-selected="false" tabindex="-1" data-panel="plugins">plugins.rs</button>
+              <button class="tab" role="tab" id="tab-theme" aria-controls="panel-theme" aria-selected="false" tabindex="-1" data-panel="theme">nord.xml</button>
+            </div>
+          </div>
+          <div class="window-body">
+            <pre class="code" id="panel-demo" role="tabpanel" aria-labelledby="tab-demo"><span class="cm">// native, fast, hackable</span>
+<span class="kw">use</span> relm4::prelude::*;
+
+<span class="kw">fn</span> <span class="fn">main</span>() {
+    <span class="kw">let</span> app = <span class="ty">RelmApp</span>::<span class="fn">new</span>(<span class="str">"io.github.rustpad"</span>);
+    app.<span class="fn">run</span>::&lt;<span class="ty">AppModel</span>&gt;(());
+}
+
+<span class="cm">// 183 languages . 48 schemes . 12 plugins</span></pre>
+            <pre class="code" id="panel-plugins" role="tabpanel" aria-labelledby="tab-plugins" hidden><span class="kw">pub</span> <span class="kw">trait</span> <span class="ty">Plugin</span> {
+    <span class="kw">fn</span> <span class="fn">info</span>(&amp;self) -&gt; <span class="ty">PluginInfo</span>;
+    <span class="kw">fn</span> <span class="fn">commands</span>(&amp;self) -&gt; <span class="ty">Vec</span>&lt;<span class="ty">PluginCommand</span>&gt;;
+}
+
+<span class="cm">// built-in Rust plugins and external scripts</span>
+<span class="cm">// share one command registry and one Tools menu</span></pre>
+            <pre class="code" id="panel-theme" role="tabpanel" aria-labelledby="tab-theme" hidden><span class="cm">&lt;!-- GtkSourceView 5 style scheme --&gt;</span>
+&lt;<span class="kw">style-scheme</span> id=<span class="str">"nord"</span> name=<span class="str">"Nord"</span>&gt;
+  &lt;<span class="kw">style</span> name=<span class="str">"def:keyword"</span>
+         foreground=<span class="str">"#81a1c1"</span> bold=<span class="str">"true"</span>/&gt;
+  &lt;<span class="kw">style</span> name=<span class="str">"def:string"</span>
+         foreground=<span class="str">"#a3be8c"</span>/&gt;
+&lt;/<span class="kw">style-scheme</span>&gt;</pre>
+          </div>
+          <div class="status">
+            <span id="status-position">Ln 5, Col 9</span>
+            <span>Rust</span>
+            <span>UTF-8</span>
+            <span>LF</span>
+            <span class="right"><span>12 plugins</span><span>48 schemes</span></span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="stats" aria-label="Project numbers">
+      <div class="wrap">
+        <div class="stats-grid">
+          <div class="stat"><strong>183</strong><span>Languages</span></div>
+          <div class="stat"><strong>48</strong><span>Color schemes</span></div>
+          <div class="stat"><strong>12</strong><span>Built-in plugins</span></div>
+          <div class="stat"><strong>4</strong><span>Source modules</span></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="features" aria-labelledby="features-title">
+      <div class="wrap">
+        <div class="section-head">
+          <p class="kicker">// 01 . what works today</p>
+          <h2 id="features-title">Small editor, sharp tools.</h2>
+          <p>Everything here is implemented in the current release: no roadmap promises, no fake screenshots.</p>
+        </div>
+
+        <div class="bento">
+          <article class="card featured">
+            <svg class="icon" aria-hidden="true"><use href="#i-code"/></svg>
+            <h3>Tabs, session restore and atomic saves</h3>
+            <p>Every tab keeps its own path, encoding and dirty state. Reopen the app and your session is back. Saves write a temp file, fsync and rename, so a crash cannot truncate your document.</p>
+          </article>
+          <article class="card">
+            <svg class="icon" aria-hidden="true"><use href="#i-palette"/></svg>
+            <h3>Themes and syntax</h3>
+            <p>GtkSourceView 5 highlighting with a searchable language picker. 48 schemes, from Catppuccin and Nord to the gedit collection.</p>
+          </article>
+          <article class="card">
+            <svg class="icon" aria-hidden="true"><use href="#i-plug"></use></svg>
+            <h3>Plugins you can toggle</h3>
+            <p>A Preferences checklist enables or disables any plugin. The Tools menu updates immediately and the choice is saved.</p>
+          </article>
+          <article class="card">
+            <svg class="icon" aria-hidden="true"><use href="#i-save"/></svg>
+            <h3>Encodings done right</h3>
+            <p>UTF-8, UTF-16 LE/BE via BOM, Windows-1252 fallback. BOM and line endings (LF, CRLF, CR) are preserved on save.</p>
+          </article>
+          <article class="card">
+            <svg class="icon" aria-hidden="true"><use href="#i-search"/></svg>
+            <h3>Search, replace, print</h3>
+            <p>Regex and case-sensitive search, replace all, native print dialog with syntax highlighting, autosave and fullscreen.</p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="plugins" aria-labelledby="plugins-title">
+      <div class="wrap">
+        <div class="section-head">
+          <p class="kicker">// 02 . plugins</p>
+          <h2 id="plugins-title">Hackable by default.</h2>
+          <p>Twelve built-in plugins, 42 commands, plus external script plugins. Everything is a Rust trait, so a plugin is just code in the same binary.</p>
+        </div>
+
+        <div class="two-col">
+          <div class="panel">
+            <div class="panel-head"><span>Preferences / Plugins</span><span>12 / 12</span></div>
+            <div class="panel-body">
+              <div class="plugin-row"><span class="check on" aria-hidden="true"><svg><use href="#i-check"/></svg></span><span>Word Count</span><span class="count">1</span></div>
+              <div class="plugin-row"><span class="check on" aria-hidden="true"><svg><use href="#i-check"/></svg></span><span>Transform</span><span class="count">3</span></div>
+              <div class="plugin-row"><span class="check on" aria-hidden="true"><svg><use href="#i-check"/></svg></span><span>Line Tools</span><span class="count">4</span></div>
+              <div class="plugin-row"><span class="check on" aria-hidden="true"><svg><use href="#i-check"/></svg></span><span>Data Tools</span><span class="count">4</span></div>
+              <div class="plugin-row"><span class="check on" aria-hidden="true"><svg><use href="#i-check"/></svg></span><span>Insert Tools</span><span class="count">1</span></div>
+              <div class="plugin-row"><span class="check on" aria-hidden="true"><svg><use href="#i-check"/></svg></span><span>Case Tools</span><span class="count">5</span></div>
+              <div class="plugin-row"><span class="check on" aria-hidden="true"><svg><use href="#i-check"/></svg></span><span>Text Tools</span><span class="count">9</span></div>
+              <div class="plugin-row"><span class="check on" aria-hidden="true"><svg><use href="#i-check"/></svg></span><span>Number Tools</span><span class="count">3</span></div>
+              <div class="plugin-row"><span class="check on" aria-hidden="true"><svg><use href="#i-check"/></svg></span><span>Code Tools</span><span class="count">6</span></div>
+              <div class="plugin-row"><span class="check on" aria-hidden="true"><svg><use href="#i-check"/></svg></span><span>Generators</span><span class="count">2</span></div>
+              <div class="plugin-row"><span class="check on" aria-hidden="true"><svg><use href="#i-check"/></svg></span><span>Markdown Tools</span><span class="count">2</span></div>
+              <div class="plugin-row"><span class="check on" aria-hidden="true"><svg><use href="#i-check"/></svg></span><span>Path Tools</span><span class="count">2</span></div>
+              <div class="plugin-row"><span class="check" aria-hidden="true"></span><span class="off">Shout (external)</span><span class="count">1</span></div>
+            </div>
+          </div>
+
+          <div class="panel">
+            <div class="panel-head"><span>Tools menu</span><span>explorer</span></div>
+            <div class="panel-body">
+              <details class="group" open>
+                <summary>Line Tools <span class="tag">4</span></summary>
+                <ul><li>Sort Lines</li><li>Reverse Lines</li><li>Remove Duplicate Lines</li><li>Trim Trailing Whitespace</li></ul>
+              </details>
+              <details class="group">
+                <summary>Data Tools <span class="tag">4</span></summary>
+                <ul><li>Format JSON</li><li>Minify JSON</li><li>Base64 Encode</li><li>Base64 Decode</li></ul>
+              </details>
+              <details class="group">
+                <summary>Case Tools <span class="tag">5</span></summary>
+                <ul><li>snake_case</li><li>kebab-case</li><li>camelCase</li><li>PascalCase</li><li>Title Case</li></ul>
+              </details>
+              <details class="group">
+                <summary>Code Tools <span class="tag">6</span></summary>
+                <ul><li>Toggle // Comment</li><li>Duplicate Line</li><li>Delete Line</li><li>Join Lines</li><li>Indent</li><li>Unindent</li></ul>
+              </details>
+              <details class="group">
+                <summary>Text Tools <span class="tag">9</span></summary>
+                <ul><li>Remove Blank Lines</li><li>Collapse Spaces</li><li>Strip HTML Tags</li><li>URL Encode / Decode</li><li>HTML Escape / Unescape</li><li>Extract URLs / Emails</li></ul>
+              </details>
+              <details class="group">
+                <summary>Generators <span class="tag">2</span></summary>
+                <ul><li>Insert UUID</li><li>Insert Lorem Ipsum</li></ul>
+              </details>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="themes" aria-labelledby="themes-title">
+      <div class="wrap">
+        <div class="section-head">
+          <p class="kicker">// 03 . themes</p>
+          <h2 id="themes-title">Pick a mood. Keep the code.</h2>
+          <p>48 GtkSourceView schemes ship with the app. Click a swatch to preview its palette; the real app applies it to every open tab.</p>
+        </div>
+
+        <div class="swatches" role="group" aria-label="Theme preview">
+          <button class="swatch" data-bg="#1e1e2e" data-fg="#cdd6f4" data-kw="#cba6f7" data-ty="#f9e2af" data-fn="#89b4fa" data-str="#a6e3a1" data-cm="#6c7086" style="--c:#cba6f7" aria-pressed="false"><i></i>Catppuccin</button>
+          <button class="swatch" data-bg="#282a36" data-fg="#f8f8f2" data-kw="#ff79c6" data-ty="#8be9fd" data-fn="#50fa7b" data-str="#f1fa8c" data-cm="#6272a4" style="--c:#ff79c6" aria-pressed="false"><i></i>Dracula</button>
+          <button class="swatch" data-bg="#2e3440" data-fg="#d8dee9" data-kw="#81a1c1" data-ty="#8fbcbb" data-fn="#88c0d0" data-str="#a3be8c" data-cm="#616e88" style="--c:#88c0d0" aria-pressed="false"><i></i>Nord</button>
+          <button class="swatch" data-bg="#202020" data-fg="#cccccc" data-kw="#b0b0b0" data-ty="#c0b090" data-fn="#a8c0d0" data-str="#9aa79a" data-cm="#777777" style="--c:#a8c0d0" aria-pressed="false"><i></i>Graphite</button>
+          <button class="swatch" data-bg="#1e1e22" data-fg="#d4d4d8" data-kw="#7aa2f7" data-ty="#e0af68" data-fn="#7dcfff" data-str="#9ece6a" data-cm="#6b6b73" style="--c:#7aa2f7" aria-pressed="false"><i></i>Colloid</button>
+          <button class="swatch" data-bg="#0b0e14" data-fg="#bfbdb6" data-kw="#ff8f40" data-ty="#59c2ff" data-fn="#ffb454" data-str="#aad94c" data-cm="#565b66" style="--c:#ff8f40" aria-pressed="false"><i></i>Ayu Dark</button>
+          <button class="swatch" data-bg="#191622" data-fg="#e1e1e6" data-kw="#ff79c6" data-ty="#e5c07b" data-fn="#8be9fd" data-str="#50fa7b" data-cm="#6b6280" style="--c:#ff79c6" aria-pressed="false"><i></i>Omni</button>
+          <button class="swatch" data-bg="#0f1218" data-fg="#c8ccd4" data-kw="#82aaff" data-ty="#89ddff" data-fn="#ffcb6b" data-str="#c3e88d" data-cm="#565f6e" style="--c:#82aaff" aria-pressed="false"><i></i>DarkKnight</button>
+          <button class="swatch" data-bg="#0d1b2a" data-fg="#c9d6e3" data-kw="#64b5f6" data-ty="#ba68c8" data-fn="#4fc3f7" data-str="#81c784" data-cm="#5b6b7c" style="--c:#64b5f6" aria-pressed="false"><i></i>Blue Mood</button>
+          <button class="swatch" data-bg="#15171a" data-fg="#d6d9dd" data-kw="#c792ea" data-ty="#ffcb6b" data-fn="#82aaff" data-str="#c3e88d" data-cm="#5f6670" style="--c:#c792ea" aria-pressed="false"><i></i>ZeroCode</button>
+        </div>
+
+        <div class="theme-preview" id="theme-preview" aria-live="polite">
+<span class="cm">// theme preview</span>
+<span class="kw">fn</span> <span class="fn">main</span>() {
+    <span class="kw">let</span> editor = <span class="ty">Editor</span>::<span class="fn">new</span>(<span class="str">"rustpad"</span>);
+    editor.<span class="fn">open</span>(<span class="str">"demo.rs"</span>);
+    <span class="kw">println</span>!(<span class="str">"{} languages"</span>, <span class="num">183</span>);
+}
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="install" aria-labelledby="install-title">
+      <div class="wrap">
+        <div class="section-head">
+          <p class="kicker">// 04 . install</p>
+          <h2 id="install-title">Get the editor.</h2>
+          <p>Build from source with Cargo, or make the Arch package. GTK4, GtkSourceView 5 and libadwaita are the only system dependencies.</p>
+        </div>
+
+        <div class="install-grid">
+          <div class="command">
+            <div class="command-head"><span>Clone</span><button class="copy" data-copy="git clone https://github.com/cybercoretech/rustpad.git"><svg aria-hidden="true"><use href="#i-copy"/></svg> Copy</button></div>
+            <pre><span class="prompt">$ </span>git clone https://github.com/cybercoretech/rustpad.git</pre>
+          </div>
+          <div class="command">
+            <div class="command-head"><span>Run</span><button class="copy" data-copy="cd rustpad && cargo run"><svg aria-hidden="true"><use href="#i-copy"/></svg> Copy</button></div>
+            <pre><span class="prompt">$ </span>cd rustpad
+<span class="prompt">$ </span>cargo run</pre>
+          </div>
+          <div class="command">
+            <div class="command-head"><span>Arch package</span><button class="copy" data-copy="makepkg -si"><svg aria-hidden="true"><use href="#i-copy"/></svg> Copy</button></div>
+            <pre><span class="prompt">$ </span>makepkg -si</pre>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="architecture" aria-labelledby="architecture-title">
+      <div class="wrap">
+        <div class="section-head">
+          <p class="kicker">// 05 . under the hood</p>
+          <h2 id="architecture-title">Four modules. No magic.</h2>
+          <p>The whole editor is a small Relm4 app on top of GTK4 and GtkSourceView 5. The plugin registry, the document model and storage stay separate.</p>
+        </div>
+
+        <div class="modules">
+          <div class="module"><code>main.rs</code><p>Relm4 app model, view, update loop and menus.</p></div>
+          <div class="module"><code>document.rs</code><p>Documents, encodings, line endings and GtkSourceView data paths.</p></div>
+          <div class="module"><code>plugins.rs</code><p>Plugin API, built-ins, external manifest and process protocol.</p></div>
+          <div class="module"><code>storage.rs</code><p>Preferences, session persistence and atomic file writes.</p></div>
+        </div>
+
+        <div class="stack-line">
+          <span class="chip rust">Rust 2024</span>
+          <span class="chip">Relm4 0.11</span>
+          <span class="chip">GTK4</span>
+          <span class="chip">GtkSourceView 5</span>
+          <span class="chip ok">GPL-2.0-or-later</span>
+        </div>
+      </div>
+    </section>
+
+    <section class="cc-contact-band" aria-label="Contact Cybercore Tech">
+      <div class="wrap">
+        <cybercore-contact repo="rustpad">
+          <a href="mailto:dev@cybercoretech.net">dev@cybercoretech.net</a>
+        </cybercore-contact>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-foot">
+    <div class="wrap foot-row">
+      <span>Copyright (c) 2026 Cybercore Tech</span>
+      <span>GPL-2.0-or-later . <a href="https://github.com/cybercoretech/rustpad" target="_blank" rel="noopener">source <span aria-hidden="true">&#8599;</span></a></span>
+    </div>
+  </footer>
+
+  <script>
+    // Mobile drawer
+    (() => {
+      const button = document.getElementById("menu-button");
+      const drawer = document.getElementById("drawer");
+      if (!button || !drawer) return;
+      button.addEventListener("click", () => {
+        const open = drawer.classList.toggle("open");
+        button.setAttribute("aria-expanded", String(open));
+        button.setAttribute("aria-label", open ? "Close menu" : "Open menu");
+      });
+      drawer.addEventListener("click", (event) => {
+        if (event.target.closest("a")) {
+          drawer.classList.remove("open");
+          button.setAttribute("aria-expanded", "false");
+        }
+      });
+    })();
+
+    // Hero tabs
+    (() => {
+      const tabs = [...document.querySelectorAll('.tab[role="tab"]')];
+      const panels = tabs.map((tab) => document.getElementById(`panel-${tab.dataset.panel}`));
+      const positions = { demo: "Ln 5, Col 9", plugins: "Ln 8, Col 1", theme: "Ln 6, Col 24" };
+      const position = document.getElementById("status-position");
+      tabs.forEach((tab, index) => {
+        tab.addEventListener("click", () => {
+          tabs.forEach((item, itemIndex) => {
+            const selected = item === tab;
+            item.setAttribute("aria-selected", String(selected));
+            item.tabIndex = selected ? 0 : -1;
+            panels[itemIndex].hidden = !selected;
+          });
+          if (position) position.textContent = positions[tab.dataset.panel] || "";
+        });
+        tab.addEventListener("keydown", (event) => {
+          if (event.key !== "ArrowRight" && event.key !== "ArrowLeft") return;
+          event.preventDefault();
+          const next = (index + (event.key === "ArrowRight" ? 1 : tabs.length - 1)) % tabs.length;
+          tabs[next].focus();
+          tabs[next].click();
+        });
+      });
+    })();
+
+    // Theme preview
+    (() => {
+      const preview = document.getElementById("theme-preview");
+      const swatches = [...document.querySelectorAll(".swatch")];
+      if (!preview) return;
+      swatches.forEach((swatch) => {
+        swatch.addEventListener("click", () => {
+          const data = swatch.dataset;
+          const keys = { bg: "--tp-bg", fg: "--tp-fg", kw: "--tp-kw", ty: "--tp-ty", fn: "--tp-fn", str: "--tp-str", cm: "--tp-cm" };
+          Object.entries(keys).forEach(([key, variable]) => {
+            preview.style.setProperty(variable, data[key]);
+          });
+          swatches.forEach((item) => item.setAttribute("aria-pressed", String(item === swatch)));
+        });
+      });
+    })();
+
+    // Copy buttons
+    (() => {
+      document.querySelectorAll(".copy").forEach((button) => {
+        button.addEventListener("click", async () => {
+          try {
+            await navigator.clipboard.writeText(button.dataset.copy || "");
+            const original = button.innerHTML;
+            button.innerHTML = '<svg aria-hidden="true"><use href="#i-check"/></svg> Copied';
+            setTimeout(() => { button.innerHTML = original; }, 1400);
+          } catch {
+            button.textContent = "Copy failed";
+          }
+        });
+      });
+    })();
+  </script>
+
+  <script type="module" src="https://cybercoretech.github.io/kit/chooser.js"></script>
+  <script type="module" src="https://cybercoretech.github.io/kit/contact.js"></script>
+</body>
+</html>
