@@ -12,13 +12,13 @@ source=("$pkgname-$pkgver.tar.gz::$url/archive/refs/tags/v$pkgver.tar.gz")
 sha256sums=('SKIP')
 
 build() {
-  cd rustpad
+  cd "$pkgname-$pkgver"
   export CARGO_TARGET_DIR="$srcdir/target"
   cargo build --release --locked
 }
 
 package() {
-  cd rustpad
+  cd "$pkgname-$pkgver"
 
   install -Dm755 "$srcdir/target/release/rustpad" "$pkgdir/usr/bin/rustpad"
   install -Dm644 data/io.github.rustpad.desktop \

@@ -4,6 +4,13 @@ All notable changes to rustpad are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses
 [semantic versioning](https://semver.org/).
 
+## [0.1.1] - 2026-12-14
+
+### Fixed
+
+- PKGBUILD now enters the versioned source directory produced by the release
+  tarball, so `makepkg` works from a downloaded release.
+
 ## [0.1.0] - 2026-12-14
 
 First release: a native GTK4 text editor in Rust.
@@ -43,3 +50,4 @@ First release: a native GTK4 text editor in Rust.
 - No split view, LSP integration or dynamic native plugin loading.
 
 [0.1.0]: https://github.com/cybercoretech/rustpad/releases/tag/v0.1.0
+[0.1.1]: https://github.com/cybercoretech/rustpad/releases/tag/v0.1.1
