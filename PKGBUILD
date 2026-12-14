@@ -8,13 +8,8 @@ url='https://github.com/cybercoretech/rustpad'
 license=('GPL-2.0-or-later')
 depends=('gtk4' 'gtksourceview5' 'libadwaita' 'hicolor-icon-theme' 'desktop-file-utils')
 makedepends=('cargo' 'rust')
-source=("git+$url.git")
+source=("$pkgname-$pkgver.tar.gz::$url/archive/refs/tags/v$pkgver.tar.gz")
 sha256sums=('SKIP')
-
-pkgver() {
-  cd rustpad
-  printf 'r%s.%s' "$(git rev-list --count HEAD)" "$(git rev-parse --short HEAD)"
-}
 
 build() {
   cd rustpad

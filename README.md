@@ -168,6 +168,7 @@ rustpad/
 ├── .github/workflows/   # CI (fmt, clippy, tests)
 ├── PKGBUILD
 ├── LICENSE
+├── CHANGELOG.md
 ├── Cargo.toml
 └── README.md
 ```
