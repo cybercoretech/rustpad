@@ -1,6 +1,6 @@
 # Maintainer: rustpad contributors
 pkgname=rustpad
-pkgver=0.1.0
+pkgver=0.1.2
 pkgrel=1
 pkgdesc='A fast, native text editor written in Rust with GTK4 and GtkSourceView'
 arch=('x86_64' 'aarch64')

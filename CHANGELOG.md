@@ -4,6 +4,12 @@ All notable changes to rustpad are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses
 [semantic versioning](https://semver.org/).
 
+## [0.1.2] - 2026-12-14
+
+### Fixed
+
+- PKGBUILD package version now matches the release tag.
+
 ## [0.1.1] - 2026-12-14
 
 ### Fixed
@@ -51,3 +57,4 @@ First release: a native GTK4 text editor in Rust.
 
 [0.1.0]: https://github.com/cybercoretech/rustpad/releases/tag/v0.1.0
 [0.1.1]: https://github.com/cybercoretech/rustpad/releases/tag/v0.1.1
+[0.1.2]: https://github.com/cybercoretech/rustpad/releases/tag/v0.1.2

@@ -1,6 +1,6 @@
 [package]
 name = "rustpad"
-version = "0.1.1"
+version = "0.1.2"
 edition = "2024"
 description = "A fast, native text editor written in Rust with GTK4 and GtkSourceView"
 license = "GPL-2.0-or-later"
